@@ -246,30 +246,58 @@ function filterLibraryExercise(ex) {
   return true;
 }
 
-function renderExerciseLibrarySections() {
-  if (!librarySectionsContainer) return;
+/* Paging (rebuild step 5): each section renders its first few cards, and "Show more" appends the
+   next batch without re-rendering, so 3D viewers already on screen keep running. Every call to
+   renderExerciseLibrarySections() (a filter change or opening the page) starts the paging again. */
+const LIBRARY_PAGE_SIZE_ALL = 6;      // per section when all five sections are shown
+const LIBRARY_PAGE_SIZE_SECTION = 12; // when one section is picked
+const libraryPaging = { bySection: new Map(), exById: new Map() }; // section key -> { list, shown }
 
-  if (window.PulseLift3D && window.PulseLift3D.destroyLibraryViewers) {
-    window.PulseLift3D.destroyLibraryViewers();
-  }
+function libraryPageSize() {
+  return libraryState.category === 'all' ? LIBRARY_PAGE_SIZE_ALL : LIBRARY_PAGE_SIZE_SECTION;
+}
 
-  const matchingExercises = EXERCISE_LIBRARY_DATA.filter(filterLibraryExercise);
+function libraryShowMoreHtml(secKey) {
+  const page = libraryPaging.bySection.get(secKey);
+  if (!page || page.shown >= page.list.length) return '';
+  const left = page.list.length - page.shown;
+  const next = Math.min(libraryPageSize(), left);
+  return `<button type="button" class="lib-show-more-btn" data-lib-show-more="${secKey}">Show ${next} more <span class="lib-show-more-left">(${left} left)</span></button>`;
+}
 
-  const visibleSections = EXERCISE_LIBRARY_SECTIONS.filter(
-    (sec) => libraryState.category === 'all' || sec.key === libraryState.category
-  );
+function showMoreLibraryExercises(secKey) {
+  const page = libraryPaging.bySection.get(secKey);
+  const sectionEl = librarySectionsContainer && librarySectionsContainer.querySelector(`[data-section-key="${secKey}"]`);
+  if (!page || !sectionEl) return;
+  const batch = page.list.slice(page.shown, page.shown + libraryPageSize());
+  page.shown += batch.length;
+  const grid = sectionEl.querySelector('.exercise-grid');
+  grid.insertAdjacentHTML('beforeend', batch.map(libraryCardHtml).join(''));
+  const holder = sectionEl.querySelector('.lib-show-more-row');
+  if (holder) holder.innerHTML = libraryShowMoreHtml(secKey);
+  batch.forEach((ex) => observeLibraryCanvas(document.getElementById(`canvas-lib-${ex.id}`)));
+}
 
-  let totalRendered = 0;
-  const sectionsHtml = visibleSections
-    .map((sec) => {
-      const secExercises = matchingExercises.filter((ex) => ex.section === sec.key);
-      if (secExercises.length === 0 && (libraryState.searchQuery || libraryState.selectedMuscles.size > 0 || libraryState.mechanic !== 'all' || libraryState.difficulty !== 'all')) {
-        return '';
-      }
-      totalRendered += secExercises.length;
+function mountLibraryCardViewer(canvasEl) {
+  if (!window.PulseLift3D || !canvasEl || window.PulseLift3D.getViewer(canvasEl)) return;
+  const ex = libraryPaging.exById.get(canvasEl.getAttribute('data-exercise-id'));
+  if (!ex) return;
+  window.PulseLift3D.createViewer(canvasEl, ex.id, {
+    poseId: ex.poseId || ex.id,
+    activeMuscles: buildExerciseActiveMusclesMap(ex),
+    initialYaw: 38,
+    initialPitch: 15,
+    autoSpin: false
+  });
+}
 
-      const cardsHtml = secExercises
-        .map((ex) => {
+function observeLibraryCanvas(canvasEl) {
+  if (!canvasEl || !window.PulseLift3D) return;
+  if (libraryCardObserver) libraryCardObserver.observe(canvasEl);
+  else mountLibraryCardViewer(canvasEl);
+}
+
+function libraryCardHtml(ex) {
           const muscleBadgesHtml = ex.muscleDetails
             .map(
               (m) => `
@@ -383,8 +411,35 @@ function renderExerciseLibrarySections() {
               </div>
             </article>
           `;
-        })
-        .join('');
+}
+
+function renderExerciseLibrarySections() {
+  if (!librarySectionsContainer) return;
+
+  if (window.PulseLift3D && window.PulseLift3D.destroyLibraryViewers) {
+    window.PulseLift3D.destroyLibraryViewers();
+  }
+
+  const matchingExercises = EXERCISE_LIBRARY_DATA.filter(filterLibraryExercise);
+  libraryPaging.bySection.clear();
+  libraryPaging.exById = new Map(matchingExercises.map((ex) => [ex.id, ex]));
+
+  const visibleSections = EXERCISE_LIBRARY_SECTIONS.filter(
+    (sec) => libraryState.category === 'all' || sec.key === libraryState.category
+  );
+
+  let totalRendered = 0;
+  const sectionsHtml = visibleSections
+    .map((sec) => {
+      const secExercises = matchingExercises.filter((ex) => ex.section === sec.key);
+      if (secExercises.length === 0 && (libraryState.searchQuery || libraryState.selectedMuscles.size > 0 || libraryState.mechanic !== 'all' || libraryState.difficulty !== 'all')) {
+        return '';
+      }
+      totalRendered += secExercises.length;
+
+      const shown = Math.min(libraryPageSize(), secExercises.length);
+      libraryPaging.bySection.set(sec.key, { list: secExercises, shown });
+      const cardsHtml = secExercises.slice(0, shown).map(libraryCardHtml).join('');
 
       return `
         <section class="library-equipment-section" data-section-key="${sec.key}">
@@ -401,6 +456,7 @@ function renderExerciseLibrarySections() {
           <div class="exercise-grid">
             ${cardsHtml}
           </div>
+          <div class="lib-show-more-row">${libraryShowMoreHtml(sec.key)}</div>
         </section>
       `;
     })
@@ -430,46 +486,23 @@ function renderExerciseLibrarySections() {
     libraryCardObserver.disconnect();
   }
 
+  libraryCardObserver = null;
   if (window.PulseLift3D) {
-    const exById = new Map(matchingExercises.map((ex) => [ex.id, ex]));
-
-    const mountCardViewer = (canvasEl) => {
-      if (!canvasEl || window.PulseLift3D.getViewer(canvasEl)) return;
-      const exId = canvasEl.getAttribute('data-exercise-id');
-      const ex = exById.get(exId);
-      if (!ex) return;
-      window.PulseLift3D.createViewer(canvasEl, ex.id, {
-        poseId: ex.poseId || ex.id,
-        activeMuscles: buildExerciseActiveMusclesMap(ex),
-        initialYaw: 38,
-        initialPitch: 15,
-        autoSpin: false
-      });
-    };
-
     if ('IntersectionObserver' in window) {
       libraryCardObserver = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
             if (entry.isIntersecting) {
-              mountCardViewer(entry.target);
+              mountLibraryCardViewer(entry.target);
             }
           });
         },
         { rootMargin: '450px 0px' }
       );
-      librarySectionsContainer
-        .querySelectorAll('canvas[data-library-viewer="true"]')
-        .forEach((canvasEl) => {
-          libraryCardObserver.observe(canvasEl);
-        });
-    } else {
-      librarySectionsContainer
-        .querySelectorAll('canvas[data-library-viewer="true"]')
-        .forEach((canvasEl) => {
-          mountCardViewer(canvasEl);
-        });
     }
+    librarySectionsContainer
+      .querySelectorAll('canvas[data-library-viewer="true"]')
+      .forEach(observeLibraryCanvas);
   }
 }
 
@@ -581,6 +614,11 @@ if (activeDummyMuscleChips) {
 // Delegated interactions for Exercise Library Cards (360° camera presets, Studio modal, hover spotlight, and click muscle tag to filter)
 if (librarySectionsContainer) {
   librarySectionsContainer.addEventListener('click', (e) => {
+    const moreBtn = e.target.closest('[data-lib-show-more]');
+    if (moreBtn) {
+      showMoreLibraryExercises(moreBtn.getAttribute('data-lib-show-more'));
+      return;
+    }
     const studioBtn = e.target.closest('[data-open-studio]');
     if (studioBtn) {
       open3DStudioModal(studioBtn.getAttribute('data-open-studio'));

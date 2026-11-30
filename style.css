@@ -3798,3 +3798,34 @@ a.form-guide-link:hover { background: rgba(255, 106, 43, 0.22); }
 a.form-guide-link {
   white-space: nowrap;
 }
+
+/* Library paging (rebuild step 5) */
+.lib-show-more-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.9rem;
+}
+
+.lib-show-more-row:empty {
+  display: none;
+}
+
+.lib-show-more-btn {
+  padding: 0.6rem 1.4rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-highlight);
+  background: var(--teal-glow);
+  color: var(--teal-400);
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.lib-show-more-btn:hover {
+  background: rgba(255, 178, 74, 0.32);
+}
+
+.lib-show-more-left {
+  color: var(--text-muted);
+  font-weight: 600;
+}
