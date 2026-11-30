@@ -317,3 +317,10 @@ a.pill:hover { color: var(--text); border-color: var(--muted); }
   .site-nav { order: 3; width: 100%; overflow-x: auto; }
   .site-nav a { flex: 1; text-align: center; padding: 7px 8px; }
 }
+
+/* Embedded in the tracker's 3D Studio (?embed=1, rebuild step 6a) */
+.embed .topbar,
+.embed .log-link,
+.embed .setting-card {
+  display: none;
+}

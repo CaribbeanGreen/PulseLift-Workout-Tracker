@@ -316,7 +316,42 @@ const modalCamButtons = document.querySelectorAll('[data-modal-cam]');
 
 let modalViewerInstance = null;
 
+/* Human Studio (rebuild step 6a): exercises with a form guide open the Three.js Human guide,
+   embedded, instead of the old shape-built figure. */
+const humanStudioModal = document.getElementById('humanStudioModal');
+const humanStudioFrame = document.getElementById('humanStudioFrame');
+
+function openHumanStudioModal(exId) {
+  const guide = typeof getFormGuide === 'function' ? getFormGuide(exId) : null;
+  if (!guide || !humanStudioModal) return false;
+  const ex = findExerciseProgramData(exId);
+  document.getElementById('humanStudioTitle').textContent = guide.name;
+  document.getElementById('humanStudioBadge').textContent =
+    `${ex && ex.order ? ex.order + ' · ' : ''}3D FORM GUIDE`;
+  document.getElementById('humanStudioFullLink').href = `prototype/index.html?exercise=${guide.id}`;
+  humanStudioFrame.src = `prototype/index.html?exercise=${guide.id}&embed=1&character=human`;
+  humanStudioModal.classList.remove('hidden');
+  return true;
+}
+
+function closeHumanStudioModal() {
+  if (!humanStudioModal || humanStudioModal.classList.contains('hidden')) return;
+  humanStudioModal.classList.add('hidden');
+  humanStudioFrame.src = 'about:blank'; // unload the page so its WebGL stops
+}
+
+if (humanStudioModal) {
+  document.getElementById('closeHumanStudioBtn').addEventListener('click', closeHumanStudioModal);
+  humanStudioModal.addEventListener('click', (e) => {
+    if (e.target === humanStudioModal) closeHumanStudioModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeHumanStudioModal();
+  });
+}
+
 function open3DStudioModal(exId) {
+  if (openHumanStudioModal(exId)) return;
   const ex = findExerciseProgramData(exId);
   if (!ex || !window.PulseLift3D) return;
 

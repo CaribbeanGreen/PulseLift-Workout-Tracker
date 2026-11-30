@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
-  <link rel="stylesheet" href="style.css?v=25" />
+  <link rel="stylesheet" href="style.css?v=26" />
 </head>
 <body>
   <!-- Full-screen Visual Alert Flash Overlay when Timer hits 00:00 -->
@@ -497,6 +497,24 @@
   </main>
 
   <!-- Interactive 360° 3D Biomechanics Studio Modal -->
+  <!-- 3D Studio with the Human model (rebuild step 6a): the form guide page embedded, for exercises
+       that have a guide. Only one Human view runs at a time; closing it unloads the page. -->
+  <div id="humanStudioModal" class="modal-3d-backdrop human-studio-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="humanStudioTitle">
+    <div class="human-studio-shell">
+      <div class="human-studio-bar">
+        <div class="human-studio-heading">
+          <span class="exercise-order-badge" id="humanStudioBadge">3D FORM GUIDE</span>
+          <h2 class="human-studio-title" id="humanStudioTitle">Form guide</h2>
+        </div>
+        <div class="human-studio-actions">
+          <a id="humanStudioFullLink" class="quick-rest-trigger" href="prototype/library.html" target="_blank" rel="noopener">Open full page ↗</a>
+          <button id="closeHumanStudioBtn" class="btn-ghost btn-sm" type="button" aria-label="Close 3D form guide">✕ Close</button>
+        </div>
+      </div>
+      <iframe id="humanStudioFrame" class="human-studio-frame" title="3D form guide" loading="eager"></iframe>
+    </div>
+  </div>
+
   <div id="modal3DStudio" class="modal-3d-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal3DTitle">
     <div class="modal-3d-dialog">
       <div class="modal-3d-header">
@@ -741,7 +759,7 @@
   <script src="js/sound.js?v=22"></script>
   <script src="js/ui.js?v=22"></script>
   <script src="js/planner.js?v=22"></script>
-  <script src="js/tracker.js?v=22"></script>
+  <script src="js/tracker.js?v=23"></script>
   <script src="js/history.js?v=22"></script>
   <script src="js/timer.js?v=22"></script>
   <script src="js/pwa.js?v=22"></script>
