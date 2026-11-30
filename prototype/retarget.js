@@ -158,7 +158,21 @@ const PROPS = {
     return g;
   })(),
 };
+PROPS.medBall = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 18), new THREE.MeshStandardMaterial({ color: 0x3a2a20, roughness: 0.85 }));
+PROPS.medBall.castShadow = true;
 Object.values(PROPS).forEach((p) => scene.add(p));
+
+// Pool of rods (bars, uprights, cables), reused every frame
+const rods = [];
+let rodsUsed = 0;
+function rod(a, b, r, mat) {
+  let m = rods[rodsUsed];
+  if (!m) { m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12), mat); m.castShadow = true; scene.add(m); rods.push(m); }
+  rodsUsed++;
+  m.material = mat; m.visible = true;
+  placeAlong(m, a, b);
+  m.scale.set(r, a.distanceTo(b), r);
+}
 const Y = new THREE.Vector3(0, 1, 0);
 function placeAlong(obj, a, b) { // centre between a and b, local +Y along a->b
   obj.position.copy(a).add(b).multiplyScalar(0.5);
@@ -178,7 +192,27 @@ function applyProps(props, J) {
   const fromHands = (v) => gMid.clone().add(toT(v).multiplyScalar(scale).add(offset).sub(oldMid));
   const P = (v) => toT(v).multiplyScalar(scale).add(offset);
   Object.values(PROPS).forEach((p) => { p.visible = false; });
+  rods.forEach((m) => { m.visible = false; }); rodsUsed = 0;
   if (!props) return;
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  if (props.pullUpBar) { // bar at the Human's grip height, uprights to the floor
+    const y = gMid.y + 0.02, z = gMid.z, w = 0.58 * scale;
+    rod(V(gMid.x - w, y, z), V(gMid.x + w, y, z), 0.022 * scale, steel);
+    for (const sx of [-1, 1]) rod(V(gMid.x + sx * w, 0, z), V(gMid.x + sx * w, y, z), 0.028 * scale, iron);
+  }
+  if (props.dipBars) { // one bar under each hand, running forward
+    for (const g of [gL, gR]) {
+      const y = g.y - 0.02, L = 0.35 * scale;
+      rod(V(g.x, y, g.z - L), V(g.x, y, g.z + L), 0.022 * scale, steel);
+      rod(V(g.x, 0, g.z - L * 0.85), V(g.x, y, g.z - L * 0.85), 0.026 * scale, iron);
+    }
+  }
+  if (props.cableRig) { // column at the anchor, cables to the hands
+    const a = P(props.cableRig.anchor);
+    rod(V(a.x, 0, a.z), V(a.x, Math.max(a.y, 1.9 * scale), a.z), 0.032 * scale, iron);
+    rod(a, gL, 0.006 * scale, steel); rod(a, gR, 0.006 * scale, steel);
+  }
+  if (props.medBall) { PROPS.medBall.position.copy(fromHands(props.medBall.center)); PROPS.medBall.scale.setScalar(scale); PROPS.medBall.visible = true; }
   if (props.pairDumbbells) {
     const d = props.pairDumbbells, ax = toT(d.axis || { x: 0, y: 0, z: 1 }).normalize();
     for (const [obj, c, g, w] of [[PROPS.dbL, d.leftCenter, gL, J.wristL], [PROPS.dbR, d.rightCenter, gR, J.wristR]]) {
