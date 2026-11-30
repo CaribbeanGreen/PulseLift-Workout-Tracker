@@ -55,7 +55,7 @@ for (const id of IDS) {
   sizes[id] = `${Math.round(rect.width)}x${Math.round(rect.height)} -> ${Math.round(Buffer.from(shot.data, 'base64').length / 1024)} KB`;
 }
 // Retargeted old poses (rebuild step 6c) -> prototype/posters/pose-<pose id>.webp
-const SKIP = new Set(['anatomical-mannequin', 'childs-pose-traction', 'core-decompression', 'cable-pulldown']);
+const SKIP = new Set(['anatomical-mannequin', 'childs-pose-traction', 'cable-pulldown']);
 await send('Emulation.setDeviceMetricsOverride', { width: 600, height: 464, deviceScaleFactor: 1, mobile: false });
 await send('Page.navigate', { url: `${BASE}prototype/retarget.html?pose=goblet-squats&poster=1` });
 await sleep(2500);
