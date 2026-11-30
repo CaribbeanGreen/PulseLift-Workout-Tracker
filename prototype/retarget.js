@@ -599,7 +599,8 @@ function placeProps(p, hands, held, fwd, up, P) {
       const handle = hs.length === 2 ? mid : hs[0].Gact;
       const F = hs.reduce((v, h) => v.add(h.F), V3()).normalize();
       // hanging: the bell continues the line of the arms; pressed or racked: it rests on the back of the forearm
-      const down = F.y < 0.3 ? F.clone() : hs[0].F.clone().negate().addScaledVector(fwd, -1.2).normalize();
+      // goblet hold (two hands, forearms up): the bell hangs straight down under the handle
+      const down = F.y < 0.3 ? F.clone() : hs.length === 2 ? V3(0, -1, 0) : hs[0].F.clone().negate().addScaledVector(fwd, -1.2).normalize();
       const kb = PROPS.kb; kb.visible = true;
       kb.position.copy(handle);
       kb.quaternion.setFromUnitVectors(V3(0, -1, 0), down);
