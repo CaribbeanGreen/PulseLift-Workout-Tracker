@@ -228,7 +228,11 @@ function applyProps(props, J) {
   }
   if (props.cableRig) { // column at the anchor, cables to the hands
     const a = P(props.cableRig.anchor);
-    rod(V(a.x, 0, a.z), V(a.x, Math.max(a.y, 1.9 * scale), a.z), 0.032 * scale, iron);
+    // column stands in front of the lifter; an overhead arm reaches back to the pulley at the anchor
+    const top = Math.max(a.y + 0.06 * scale, 1.9 * scale), cz = Math.max(a.z, J.pelvis.z + 0.5 * scale);
+    rod(V(a.x, 0, cz), V(a.x, top, cz), 0.032 * scale, iron);
+    rod(V(a.x, top, cz), V(a.x, top, a.z), 0.024 * scale, iron);
+    if (top - a.y > 0.02) rod(V(a.x, top, a.z), a, 0.006 * scale, steel);
     rod(a, gL, 0.006 * scale, steel); rod(a, gR, 0.006 * scale, steel);
   }
   if (props.medBall) { PROPS.medBall.position.copy(fromHands(props.medBall.center)); PROPS.medBall.scale.setScalar(scale); PROPS.medBall.visible = true; }
@@ -258,9 +262,30 @@ function applyProps(props, J) {
   }
 }
 
+// Pose fixes on top of the old builders (old space). cable-pulldown: the old figure stands with
+// its hands up at a cable; on the Human that reads as floating, so it is drawn as a tall-kneeling
+// pulldown (hips over knees, shins flat behind), which also fits the kneeling cable crunch.
+const POSE_FIX = {
+  'cable-pulldown': (r) => {
+    const kneeH = 0.07, thigh = Math.hypot(r.kneeL.x - r.hipL.x, r.kneeL.y - r.hipL.y, r.kneeL.z - r.hipL.z);
+    const dy = r.hipL.y - (kneeH + thigh);
+    const down = (v) => v && { x: v.x, y: v.y - dy, z: v.z };
+    for (const k of ['pelvis', 'waist', 'chest', 'neck', 'head', 'hipL', 'hipR', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'wristL', 'wristR']) r[k] = down(r[k]);
+    for (const S of ['L', 'R']) {
+      const hip = r['hip' + S];
+      r['knee' + S] = { x: hip.x + 0.04, y: kneeH, z: hip.z };
+      r['ankle' + S] = { x: hip.x - 0.36, y: 0.07, z: hip.z };
+      r['toe' + S] = { x: hip.x - 0.50, y: 0.03, z: hip.z };
+    }
+    if (r.props && r.props.cableRig) r.props = { ...r.props, cableRig: { ...r.props.cableRig, anchor: down(r.props.cableRig.anchor) } };
+    return r;
+  },
+};
+const buildPose = (id, t) => (POSE_FIX[id] ? POSE_FIX[id](PB[id](t)) : PB[id](t));
+
 let scale = 1, offset = new THREE.Vector3(), lastJ = null;
 function applyPose(poseId, repT) {
-  const raw = PB[poseId](repT);
+  const raw = buildPose(poseId, repT);
   const J = {};
   for (const [k, v] of Object.entries(raw)) if (v && typeof v.x === 'number') J[k] = toT(v).multiplyScalar(scale).add(offset);
 
@@ -303,7 +328,7 @@ function applyPose(poseId, repT) {
 }
 
 function calibrate(poseId) {
-  const r = PB[poseId](0);
+  const r = buildPose(poseId, 0);
   const oldLeg = toT(r.hipL).distanceTo(toT(r.kneeL)) + toT(r.kneeL).distanceTo(toT(r.ankleL));
   scale = humanLeg / oldLeg;
   // centre the pelvis over the origin at the start of the rep; keep the old floor (y = 0) as the floor
@@ -331,7 +356,7 @@ window.__retarget = { applyPose, ids, B, REST, get poseId() { return poseId; }, 
 /* Camera framed on the old joints of a pose at repT, three-quarter view */
 function frameOn(id, repT) {
   const box = new THREE.Box3();
-  for (const v of Object.values(PB[id](repT))) if (v && typeof v.x === 'number') box.expandByPoint(toT(v).multiplyScalar(scale).add(offset));
+  for (const v of Object.values(buildPose(id, repT))) if (v && typeof v.x === 'number') box.expandByPoint(toT(v).multiplyScalar(scale).add(offset));
   const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length();
   camera.position.copy(c).add(new THREE.Vector3(1.0, 0.45, 1.25).normalize().multiplyScalar(size * 1.55 + 0.6));
   camera.lookAt(c);

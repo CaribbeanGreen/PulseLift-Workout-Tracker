@@ -25,7 +25,8 @@ function humanPosterHtml(exId, actionAttrs) {
 
 /* Old poses that do not retarget well onto the Human yet (rebuild step 6c): their exercises keep the
    old live viewer and old Studio. */
-const HUMAN_RETARGET_SKIP = new Set(['anatomical-mannequin', 'childs-pose-traction', 'cable-pulldown']);
+// Only the muscle-filter display pose; no exercise uses it.
+const HUMAN_RETARGET_SKIP = new Set(['anatomical-mannequin']);
 
 /* Pose id an exercise can show on the retargeted Human, or null. */
 function humanRetargetPoseId(ex) {

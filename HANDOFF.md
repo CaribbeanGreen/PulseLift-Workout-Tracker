@@ -4,8 +4,8 @@ Written 30 November 2026, last updated 30 November 2026 during step 6c (cards an
 
 ## Next action
 
-**Continue step 6c** (see step 6 below). Session of 30 Nov stopped at about 85% of the 5-hour limit (after also unifying the nav labels) with everything committed and pushed. Concretely, next:
-1. Fix the last 3 skipped poses (`cable-pulldown` needs a seat or kneeling setup; `childs-pose-traction`; `anatomical-mannequin` is a display pose and can probably be dropped), then empty `HUMAN_RETARGET_SKIP`.
+**Continue step 6** (see step 6 below). Everything so far is committed and pushed. Concretely, next:
+1. ~~Fix the last skipped poses~~ **Done 30 Nov (evening):** all 165 exercises now show the Human on cards and in the Studio. `cable-pulldown` is drawn as a tall-kneeling pulldown by `POSE_FIX` in `prototype/retarget.js` (body lowered so the hips sit over the knees, shins flat behind; the cable column now stands in front of the lifter with an overhead arm to the pulley). `childs-pose-traction` was fine on a closer look (the contact sheet's angle made it look tangled). `HUMAN_RETARGET_SKIP` (and the capture tool's `SKIP`) now hold only `anatomical-mannequin`, the library's muscle-filter display pose, which no exercise uses; it goes away with item 2.
 2. Retire `anatomical3d.js` drawing: keep `POSE_BUILDERS` and `evaluateRepCycle` as data (perhaps move them to `js/data/poses.js`), and remove the old WebGL viewer, the old Studio modal and the card toolbar code.
 3. Replace the beta "360° Studio" for unguided exercises with a proper page like the guide (phases, muscles, cues).
 4. ~~Unify the tracker and guide nav labels~~ **Done 30 Nov:** both guide pages use the tracker's five labels in the same order (2-Day Routine, Plan Builder & Coach, Exercise Library → `../#library`, History & Analysis, Form Guide). The retarget page also no longer requests the missing hair, eye and skin textures (same `setURLModifier` rule as `proto.js`).
