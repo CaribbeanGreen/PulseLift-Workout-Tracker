@@ -383,6 +383,7 @@ const perp = (v, to) => v.clone().addScaledVector(to, -v.dot(to)); // v without 
 // ---- the pose ----
 let scale = 1, offset = V3(), lastJ = null;
 const gripOff = { l: null, r: null };
+const CLAV_REST = { l: B.clavicle_l.quaternion.clone(), r: B.clavicle_r.quaternion.clone() };
 function applyPose(poseId, repT) {
   const raw = buildPose(poseId, repT);
   const J = {};
@@ -406,6 +407,17 @@ function applyPose(poseId, repT) {
   setWorld('Head', J.head.clone().sub(J.neck), shSide);
   const up = J.neck.clone().sub(J.pelvis).normalize();
   const fwd = new THREE.Vector3().crossVectors(hipSide, up).normalize(); // chest forward (left x up)
+  // Shoulder elevation (shrugs) or depression, at the collarbones
+  for (const s of ['l', 'r']) {
+    const c = B['clavicle_' + s];
+    c.quaternion.copy(CLAV_REST[s]);
+    c.updateMatrixWorld(true);
+    if (raw.shrug) {
+      const qw = _q.setFromAxisAngle(fwd, (s === 'l' ? 1 : -1) * raw.shrug * Math.PI / 180).multiply(wquat(c));
+      c.quaternion.copy(wquat(c.parent).invert().multiply(qw));
+      c.updateMatrixWorld(true);
+    }
+  }
 
   // 2. Legs: feet where the old feet were (hip width corrected); if a leg cannot reach, lower the hips.
   const latH = wpos(B.thigh_l).sub(wpos(B.thigh_r)).normalize();
