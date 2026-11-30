@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pose retarget test — PulseLift</title>
+  <!-- Rebuild step 6c spike: drive the Human from the old app's pose builders (anatomical3d.js). -->
+  <style>
+    :root { color-scheme: dark; --bg: #080b12; --panel: #121724; --line: #242c3f; --text: #e9edf5; --muted: #93a0b8; --heat: #ffb24a; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: "Segoe UI", system-ui, sans-serif; }
+    #stage { position: fixed; inset: 0; }
+    .bar { position: fixed; left: 12px; right: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      background: rgba(18, 23, 36, 0.9); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+    select, button, input { font: inherit; color: var(--text); background: #0d111b; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
+    button { cursor: pointer; }
+    #info { color: var(--muted); font-size: 0.85rem; }
+    #ghostLbl { color: var(--muted); font-size: 0.85rem; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+                   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <div id="stage"></div>
+  <div class="bar">
+    <select id="pose" aria-label="Old pose"></select>
+    <button id="play" type="button">Pause</button>
+    <input id="t" type="range" min="0" max="1000" value="0" aria-label="Rep position" />
+    <label id="ghostLbl"><input id="ghost" type="checkbox" checked /> old joints</label>
+    <span id="info">Loading…</span>
+  </div>
+  <script src="../anatomical3d.js?v=21"></script>
+  <script type="module" src="retarget.js?v=1"></script>
+</body>
+</html>

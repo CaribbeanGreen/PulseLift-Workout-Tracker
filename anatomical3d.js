@@ -3300,6 +3300,9 @@
   requestAnimationFrame(tickAllViewers);
 
   window.PulseLift3D = {
+    /* Read-only access to the motion data, for retargeting onto the Human (rebuild step 6c). */
+    poseBuilders: POSE_BUILDERS,
+    evaluateRepCycle,
     createViewer(canvasId, exerciseId, options) {
       const canvas = typeof canvasId === 'string' ? document.getElementById(canvasId) : canvasId;
       if (!canvas) return null;
