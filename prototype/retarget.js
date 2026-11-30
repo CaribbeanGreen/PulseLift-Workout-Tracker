@@ -121,6 +121,90 @@ function bendDir(key, a, b, c, def) {
 const ghost = new THREE.Group(); scene.add(ghost);
 const dotGeo = new THREE.SphereGeometry(0.018, 10, 8), dotMat = new THREE.MeshBasicMaterial({ color: 0xffb24a });
 
+// ---- props from the builder's `props` field (dumbbells, barbell, kettlebell, flat bench) ----
+const iron = new THREE.MeshStandardMaterial({ color: 0x1b1f27, roughness: 0.45, metalness: 0.6 });
+const steel = new THREE.MeshStandardMaterial({ color: 0x9aa3b2, roughness: 0.3, metalness: 0.85 });
+const pad = new THREE.MeshStandardMaterial({ color: 0x1d2333, roughness: 0.8 });
+function makeDumbbell() {
+  const g = new THREE.Group();
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.16, 12), steel);
+  g.add(handle);
+  for (const s of [-1, 1]) { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.07, 16), iron); h.position.y = s * 0.115; g.add(h); }
+  g.traverse((o) => { o.castShadow = true; });
+  return g; // long axis = local +Y
+}
+const PROPS = {
+  dbL: makeDumbbell(), dbR: makeDumbbell(), goblet: makeDumbbell(),
+  bar: (() => {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 12), steel)); // scaled to length per frame
+    for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 24), iron); p.name = 'plate' + s; g.add(p); }
+    g.traverse((o) => { o.castShadow = true; });
+    return g;
+  })(),
+  kb: (() => {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.085, 20, 16), iron));
+    const h = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 8, 20, Math.PI), iron); h.position.y = 0.08; g.add(h);
+    g.traverse((o) => { o.castShadow = true; });
+    return g;
+  })(),
+  bench: (() => {
+    const g = new THREE.Group();
+    g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), pad), { name: 'top' }));
+    g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), iron), { name: 'leg1' }));
+    g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), iron), { name: 'leg2' }));
+    g.traverse((o) => { o.castShadow = true; o.receiveShadow = true; });
+    return g;
+  })(),
+};
+Object.values(PROPS).forEach((p) => scene.add(p));
+const Y = new THREE.Vector3(0, 1, 0);
+function placeAlong(obj, a, b) { // centre between a and b, local +Y along a->b
+  obj.position.copy(a).add(b).multiplyScalar(0.5);
+  obj.quaternion.setFromUnitVectors(Y, b.clone().sub(a).normalize());
+}
+function oldBox(name, c, hx, hy, hz) { // old renderer's drawFlatBox(centre, half extents) in old space
+  const m = PROPS.bench.getObjectByName(name);
+  m.position.copy(toT(c).multiplyScalar(scale).add(offset));
+  m.scale.set(2 * hz * scale, 2 * hy * scale, 2 * hx * scale); // old X -> three Z, old Z -> three X
+}
+const grip = (side) => wpos(B['hand_' + side]).lerp(wpos(B['middle_01_' + side]), 0.55);
+function applyProps(props, J) {
+  // Props follow the Human's hands: keep each prop's offset from the old wrists, but measure it from
+  // the Human's grip, since its arms do not land exactly on the old wrist positions.
+  const gL = grip('l'), gR = grip('r'), gMid = gL.clone().add(gR).multiplyScalar(0.5);
+  const oldMid = J.wristL.clone().add(J.wristR).multiplyScalar(0.5);
+  const fromHands = (v) => gMid.clone().add(toT(v).multiplyScalar(scale).add(offset).sub(oldMid));
+  const P = (v) => toT(v).multiplyScalar(scale).add(offset);
+  Object.values(PROPS).forEach((p) => { p.visible = false; });
+  if (!props) return;
+  if (props.pairDumbbells) {
+    const d = props.pairDumbbells, ax = toT(d.axis || { x: 0, y: 0, z: 1 }).normalize();
+    for (const [obj, c, g, w] of [[PROPS.dbL, d.leftCenter, gL, J.wristL], [PROPS.dbR, d.rightCenter, gR, J.wristR]]) {
+      if (!c) continue;
+      const p = g.clone().add(P(c).sub(w).multiplyScalar(0.35)); // mostly in the hand
+      placeAlong(obj, p.clone().sub(ax.clone().multiplyScalar(0.1)), p.clone().add(ax.clone().multiplyScalar(0.1)));
+      obj.scale.setScalar(scale); obj.visible = true;
+    }
+  }
+  if (props.gobletDumbbell) { placeAlong(PROPS.goblet, fromHands(props.gobletDumbbell.bottom), fromHands(props.gobletDumbbell.top)); PROPS.goblet.scale.setScalar(scale * 1.15); PROPS.goblet.visible = true; }
+  if (props.barbell) {
+    const c = fromHands(props.barbell.center), hw = props.barbell.halfWidth * scale;
+    const bar = PROPS.bar; bar.visible = true;
+    placeAlong(bar, c.clone().add(new THREE.Vector3(-hw, 0, 0)), c.clone().add(new THREE.Vector3(hw, 0, 0)));
+    bar.children[0].scale.y = 2 * hw;
+    bar.getObjectByName('plate-1').position.y = -hw * 0.82; bar.getObjectByName('plate1').position.y = hw * 0.82;
+  }
+  if (props.kettlebell) { PROPS.kb.position.copy(fromHands(props.kettlebell.pos)); PROPS.kb.scale.setScalar(scale); PROPS.kb.visible = true; }
+  if (props.flatBench) {
+    PROPS.bench.visible = true;
+    oldBox('top', { x: -0.22, y: 0.28, z: 0 }, 0.56, 0.04, 0.17);
+    oldBox('leg1', { x: -0.62, y: 0.14, z: 0 }, 0.04, 0.14, 0.14);
+    oldBox('leg2', { x: 0.22, y: 0.14, z: 0 }, 0.04, 0.14, 0.14);
+  }
+}
+
 let scale = 1, offset = new THREE.Vector3();
 function applyPose(poseId, repT) {
   const raw = PB[poseId](repT);
@@ -154,6 +238,9 @@ function applyPose(poseId, repT) {
     if (toe) setWorld('foot_' + s, toe.clone().sub(an), hipSide);
   }
 
+  model.updateMatrixWorld(true);
+  applyProps(raw.props, J);
+
   ghost.clear();
   if ($('ghost').checked) for (const v of Object.values(J)) { const d = new THREE.Mesh(dotGeo, dotMat); d.position.copy(v); ghost.add(d); }
 }
@@ -182,6 +269,39 @@ $('play').textContent = playing ? 'Pause' : 'Play';
 $('t').addEventListener('input', () => { playing = false; $('play').textContent = 'Play'; cycle = Number($('t').value) / 1000; });
 $('info').textContent = `${ids.length} old poses · scale ${scale.toFixed(2)}`;
 window.__retarget = { applyPose, ids, get poseId() { return poseId; } };
+
+/* ?sheet=1: contact sheet of every old pose at its peak (repT = 1), framed on the old joints, so all
+   36 can be checked at a glance. */
+if (Q.get('sheet') === '1') {
+  const COLS = 6, W = 300, H = 260, rows = Math.ceil(ids.length / COLS);
+  const sheet = document.createElement('canvas');
+  sheet.width = COLS * W; sheet.height = rows * H;
+  const g = sheet.getContext('2d');
+  g.fillStyle = '#080b12'; g.fillRect(0, 0, sheet.width, sheet.height);
+  renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
+  ghost.visible = false;
+  ids.forEach((id, i) => {
+    Object.keys(lastBend).forEach((k) => delete lastBend[k]);
+    calibrate(id);
+    applyPose(id, 0.5); applyPose(id, 1); // settle bend directions, then the peak
+    const box = new THREE.Box3();
+    for (const v of Object.values(PB[id](1))) if (v && typeof v.x === 'number') box.expandByPoint(toT(v).multiplyScalar(scale).add(offset));
+    const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length();
+    camera.position.copy(c).add(new THREE.Vector3(1.0, 0.45, 1.25).normalize().multiplyScalar(size * 1.55 + 0.6));
+    camera.lookAt(c);
+    renderer.render(scene, camera);
+    const x = (i % COLS) * W, y = Math.floor(i / COLS) * H;
+    g.drawImage(renderer.domElement, x, y, W, H);
+    g.strokeStyle = '#242c3f'; g.strokeRect(x + 0.5, y + 0.5, W - 1, H - 1);
+    g.fillStyle = '#ffb24a'; g.font = '600 15px Segoe UI, sans-serif'; g.fillText(`${i + 1}. ${id}`, x + 8, y + 20);
+  });
+  document.body.innerHTML = '';
+  document.body.style.overflow = 'auto';
+  sheet.style.cssText = 'display:block;width:100%;height:auto';
+  document.body.appendChild(sheet);
+  document.body.dataset.ready = '1';
+  throw new Error('sheet done'); // stop: no animation loop in sheet mode
+}
 
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
