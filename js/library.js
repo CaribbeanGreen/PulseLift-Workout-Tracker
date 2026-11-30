@@ -330,7 +330,7 @@ function libraryCardHtml(ex) {
 
               <div class="visual-stage">
                 <div class="stage-3d-column">
-                  ${ex.guideId ? humanPosterHtml(ex.id, `data-open-studio="${ex.id}"`) : `
+                  ${humanCardPosterHtml(ex, `data-open-studio="${ex.id}"`) || `
                     <div class="canvas-3d-box" title="Hover any muscle to see its name · Drag to rotate 360°">
                       <canvas
                         id="canvas-lib-${ex.id}"

@@ -323,6 +323,27 @@ $('t').addEventListener('input', () => { playing = false; $('play').textContent 
 $('info').textContent = `${ids.length} old poses · scale ${scale.toFixed(2)}`;
 window.__retarget = { applyPose, ids, get poseId() { return poseId; } };
 
+/* Camera framed on the old joints of a pose at repT, three-quarter view */
+function frameOn(id, repT) {
+  const box = new THREE.Box3();
+  for (const v of Object.values(PB[id](repT))) if (v && typeof v.x === 'number') box.expandByPoint(toT(v).multiplyScalar(scale).add(offset));
+  const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length();
+  camera.position.copy(c).add(new THREE.Vector3(1.0, 0.45, 1.25).normalize().multiplyScalar(size * 1.55 + 0.6));
+  camera.lookAt(c);
+  return c;
+}
+
+/* ?poster=1: one still frame at the peak, framed, no controls (for tools/capture-posters.mjs) */
+if (Q.get('poster') === '1') {
+  document.querySelector('.bar').style.display = 'none';
+  ghost.visible = false;
+  applyPose(poseId, 0.5); applyPose(poseId, 1);
+  frameOn(poseId, 1);
+  renderer.render(scene, camera);
+  document.body.dataset.ready = '1';
+  throw new Error('poster done');
+}
+
 /* ?sheet=1: contact sheet of every old pose at its peak (repT = 1), framed on the old joints, so all
    36 can be checked at a glance. */
 if (Q.get('sheet') === '1') {
@@ -337,11 +358,7 @@ if (Q.get('sheet') === '1') {
     Object.keys(lastBend).forEach((k) => delete lastBend[k]);
     calibrate(id);
     applyPose(id, 0.5); applyPose(id, 1); // settle bend directions, then the peak
-    const box = new THREE.Box3();
-    for (const v of Object.values(PB[id](1))) if (v && typeof v.x === 'number') box.expandByPoint(toT(v).multiplyScalar(scale).add(offset));
-    const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length();
-    camera.position.copy(c).add(new THREE.Vector3(1.0, 0.45, 1.25).normalize().multiplyScalar(size * 1.55 + 0.6));
-    camera.lookAt(c);
+    frameOn(id, 1);
     renderer.render(scene, camera);
     const x = (i % COLS) * W, y = Math.floor(i / COLS) * H;
     g.drawImage(renderer.domElement, x, y, W, H);

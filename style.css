@@ -3940,3 +3940,8 @@ a.form-guide-link {
   color: #2a1205;
   font-size: 0.7rem;
 }
+
+/* Retargeted-pose posters are already framed on the figure */
+.human-poster.human-poster-pose {
+  transform: none;
+}

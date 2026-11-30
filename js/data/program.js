@@ -23,6 +23,32 @@ function humanPosterHtml(exId, actionAttrs) {
     </div>`;
 }
 
+/* Old poses that do not retarget well onto the Human yet (rebuild step 6c): their exercises keep the
+   old live viewer and old Studio. */
+const HUMAN_RETARGET_SKIP = new Set(['anatomical-mannequin', 'bb-deadlift', 'childs-pose-traction', 'core-decompression', 'cable-pulldown']);
+
+/* Pose id an exercise can show on the retargeted Human, or null. */
+function humanRetargetPoseId(ex) {
+  const poseId = ex && (ex.poseId || ex.id);
+  const builders = window.PulseLift3D && window.PulseLift3D.poseBuilders;
+  return poseId && builders && builders[poseId] && !HUMAN_RETARGET_SKIP.has(poseId) ? poseId : null;
+}
+
+/* Card stage for any exercise that can show the Human: the form-guide poster when it has a guide,
+   otherwise the retargeted pose poster (prototype/posters/pose-<pose id>.webp). '' when neither. */
+function humanCardPosterHtml(ex, actionAttrs) {
+  if (FORM_GUIDES[ex.id]) return humanPosterHtml(ex.id, actionAttrs);
+  const poseId = humanRetargetPoseId(ex);
+  if (!poseId) return '';
+  return `
+    <div class="canvas-3d-box human-poster-box">
+      <img class="human-poster human-poster-pose" src="prototype/posters/pose-${poseId}.webp" alt="${escapeHtml(ex.name)}: the 3D Human at the hardest point of the rep" loading="lazy" decoding="async" />
+      <button type="button" class="human-poster-play" ${actionAttrs} title="Play this exercise on the 3D Human (beta)">
+        <span class="human-poster-play-icon" aria-hidden="true">▶</span> Play 3D (beta)
+      </button>
+    </div>`;
+}
+
 const WORKOUT_PROGRAM = {
   dayA: {
     id: 'dayA',

@@ -6,7 +6,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 
 const [, , OUT, PROFILE, BASE = 'http://localhost:8766/'] = process.argv;
-const IDS = ['db-bench-press', 'db-overhead-press', 'db-lateral-raise', 'db-bent-over-row', 'db-biceps-curl',
+const IDS = process.env.ONLY_POSES ? [] : ['db-bench-press', 'db-overhead-press', 'db-lateral-raise', 'db-bent-over-row', 'db-biceps-curl',
   'db-squat', 'db-romanian-deadlift', 'db-reverse-lunge'];
 const SCRUB = 600; // 0..1000 through the rep: about the bottom/hardest point, where the heat glow shows
 const PORT = 9334;
@@ -53,6 +53,21 @@ for (const id of IDS) {
   const file = path.join(OUT, `${id}.webp`);
   writeFileSync(file, Buffer.from(shot.data, 'base64'));
   sizes[id] = `${Math.round(rect.width)}x${Math.round(rect.height)} -> ${Math.round(Buffer.from(shot.data, 'base64').length / 1024)} KB`;
+}
+// Retargeted old poses (rebuild step 6c) -> prototype/posters/pose-<pose id>.webp
+const SKIP = new Set(['anatomical-mannequin', 'bb-deadlift', 'childs-pose-traction', 'core-decompression', 'cable-pulldown']);
+await send('Emulation.setDeviceMetricsOverride', { width: 600, height: 464, deviceScaleFactor: 1, mobile: false });
+await send('Page.navigate', { url: `${BASE}prototype/retarget.html?pose=goblet-squats&poster=1` });
+await sleep(2500);
+const poseIds = (await evalJs(`Object.keys(window.PulseLift3D.poseBuilders)`)).filter((id) => !SKIP.has(id));
+for (const id of poseIds) {
+  await send('Page.navigate', { url: `${BASE}prototype/retarget.html?pose=${id}&poster=1` });
+  let ready = false;
+  for (let i = 0; i < 60 && !ready; i++) { await sleep(300); ready = await evalJs(`document.body.dataset.ready === '1'`).catch(() => false); }
+  if (!ready) { console.log(id, 'did not load'); continue; }
+  const shot = await send('Page.captureScreenshot', { format: 'webp', quality: 80 });
+  writeFileSync(path.join(OUT, `pose-${id}.webp`), Buffer.from(shot.data, 'base64'));
+  sizes['pose-' + id] = `${Math.round(Buffer.from(shot.data, 'base64').length / 1024)} KB`;
 }
 console.log(sizes);
 ws.close(); chrome.kill();
