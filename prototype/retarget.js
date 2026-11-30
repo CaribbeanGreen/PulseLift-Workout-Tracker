@@ -322,7 +322,7 @@ function oldBox(name, c, hx, hy, hz) { // old renderer's drawFlatBox(centre, hal
 
 // ---- movement-specific settings ----
 // Grip per movement for handles that run left-right: 'over' (thumbs toward each other) or 'under' (thumbs out).
-const GRIP = { 'db-bicep-curl': 'under' };
+const GRIP = { 'db-bicep-curl': 'under', 'bw-chinup': 'under' };
 // Pose fixes on top of the builders (old space). cable-pulldown: the stick figure stands with its hands up
 // at a cable; it is drawn as a tall-kneeling pulldown (hips over knees, shins flat behind).
 const POSE_FIX = {
@@ -458,7 +458,7 @@ function applyPose(poseId, repT) {
   if (barLike) {
     const gl = hands.l.G, gr = hands.r.G, ax = gr.clone().sub(gl).normalize();
     const shift = clearance(gl.clone().addScaledVector(ax, -0.12), gr.clone().addScaledVector(ax, 0.12), 0.02, caps, fwd);
-    for (const s of ['l', 'r']) { const h = hands[s]; h.G.add(shift); h.mode = 'grip'; h.D = ax.clone(); h.thumb = other(s).G.clone().sub(h.G); }
+    for (const s of ['l', 'r']) { const h = hands[s]; h.G.add(shift); h.mode = 'grip'; h.D = ax.clone(); h.thumb = other(s).G.clone().sub(h.G).multiplyScalar(GRIP[poseId] === 'under' ? -1 : 1); }
   } else if (p.pairDumbbells) {
     const D = toT(p.pairDumbbells.axis || { x: 0, y: 0, z: 1 }).normalize();
     const lateral = Math.abs(D.dot(latS)) > 0.7;
@@ -495,7 +495,7 @@ function applyPose(poseId, repT) {
     const along = perp(fwd, Y).normalize();
     for (const s of ['l', 'r']) { const h = hands[s]; h.mode = 'grip'; h.D = along.clone(); h.thumb = along.clone(); }
   } else if (p.cableRig) { // rope handles: neutral, thumbs back toward the face
-    for (const s of ['l', 'r']) { const h = hands[s]; h.mode = 'grip'; h.D = up.clone(); h.thumb = fwd.clone().negate().add(up); }
+    for (const s of ['l', 'r']) { const h = hands[s]; h.mode = 'grip'; h.D = up.clone(); h.thumb = poseId === 'other-tricep-pushdown' ? fwd.clone().add(up) : fwd.clone().negate().add(up); }
   }
   for (const s of ['l', 'r']) {
     const h = hands[s];
@@ -651,7 +651,7 @@ function calibrate(poseId) {
 function resetMemo() { Object.keys(memo).forEach((k) => delete memo[k]); gripOff.l = gripOff.r = null; }
 
 // ---- UI ----
-const ids = Object.keys(PB).sort();
+const ids = [...new Set([...Object.keys(PB), ...(MOTION ? MOTION.ids() : [])])].sort();
 for (const id of ids) { const o = document.createElement('option'); o.value = o.textContent = id; $('pose').appendChild(o); }
 let poseId = ids.includes(Q.get('pose')) ? Q.get('pose') : 'goblet-squats';
 if (Q.get('embed') === '1') $('ghost').checked = false;

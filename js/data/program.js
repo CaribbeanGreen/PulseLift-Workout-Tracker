@@ -32,7 +32,9 @@ const HUMAN_RETARGET_SKIP = new Set(['anatomical-mannequin']);
 function humanRetargetPoseId(ex) {
   const poseId = ex && (ex.poseId || ex.id);
   const builders = window.PulseLiftPoses && window.PulseLiftPoses.poseBuilders;
-  return poseId && builders && builders[poseId] && !HUMAN_RETARGET_SKIP.has(poseId) ? poseId : null;
+  const motion = window.PulseLiftMotion; // movements rebuilt for the Human (js/data/motion.js)
+  const known = (builders && builders[poseId]) || (motion && motion.has(poseId));
+  return poseId && known && !HUMAN_RETARGET_SKIP.has(poseId) ? poseId : null;
 }
 
 /* Card stage for any exercise that can show the Human: the form-guide poster when it has a guide,

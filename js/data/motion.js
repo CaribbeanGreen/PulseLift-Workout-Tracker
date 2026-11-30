@@ -706,6 +706,64 @@
     return J;
   };
 
+  /* ==== One movement per exercise (step 7): exercises that used to borrow a related movement ==== */
+
+  /* ---- Renegade row: high plank on two dumbbells, feet wide; row one dumbbell to the ribs without letting the
+     hips turn or sag, lower it, repeat on the other side. */
+  MOTION['db-renegade-row'] = (t, b) => {
+    const J = {};
+    const handY = DBH, A = v(0, 0.12, 0);
+    const legL = (b.th + b.sh) * REACH, Lt = shoulderLine(b), L = legL + Lt;
+    const shY = handY + (b.ua + b.fa) * REACH + 0.005;
+    const th = Math.asin((shY - A.y) / L), dir = v(Math.cos(th), Math.sin(th), 0);
+    const hip = add(A, mul(dir, legL));
+    const fr = torso(J, b, hip, dir, v(Math.sin(th), -Math.cos(th), 0), { head: 8 });
+    const handX = A.x + Math.cos(th) * L;
+    for (const S of ['L', 'R']) {
+      const s = side(S);
+      const floorP = v(handX, handY, -s * (b.shW + 0.05));
+      const rowP = add(J['shoulder' + S], mul(fr.up, -0.3), mul(fr.fwd, 0.02), mul(fr.left, s * 0.12)); // beside the lower ribs
+      armTo(J, S, S === 'R' ? mix(floorP, rowP, t) : floorP, S === 'R' ? add(mul(fr.fwd, -1), mul(fr.up, -0.3)) : v(-0.5, 0.3, -s * 0.8));
+      J['ankle' + S] = v(A.x, A.y, -s * 0.26);
+      J['knee' + S] = add(mix(J['hip' + S], J['ankle' + S], 0.5), v(0, -0.12, 0));
+      J['toe' + S] = add(J['ankle' + S], v(0.05, -0.11, 0));
+    }
+    J.props = { flatExerciseMat: true, pairDumbbells: { leftCenter: J.wristL, rightCenter: J.wristR, axis: v(1, 0, 0) } };
+    return J;
+  };
+  const DBH = 0.06; // a dumbbell handle's height when it rests on the floor (head radius)
+
+  /* ---- Chin-up: as the pull-up, with an underhand grip about shoulder width; chest to the bar. */
+  MOTION['bw-chinup'] = (t, b) => {
+    const J = MOTION['bw-pullup'](t, b);
+    for (const S of ['L', 'R']) J['wrist' + S] = v(J['wrist' + S].x, J['wrist' + S].y, -side(S) * b.shW * 0.95);
+    return J;
+  };
+
+  /* ---- Close-grip bench press: hands about shoulder width, elbows tucked close to the ribs, bar to the lower
+     sternum, press back over the shoulders. Triceps emphasis. */
+  MOTION['bb-close-grip-bench'] = (t, b) => {
+    const J = {};
+    onBench(J, b);
+    const sh = J.shoulderL, armLen = (b.ua + b.fa) * REACH + b.grip;
+    const x = lerp(sh.x, sh.x + 0.2, smooth(t)), y = lerp(sh.y + armLen, sh.y + b.chest + 0.03, t);
+    for (const S of ['L', 'R']) armTo(J, S, v(x, y, -side(S) * b.shW * 0.95), v(0.7, -0.5, -side(S) * 0.35));
+    J.props.barbell = { center: v(x, y, 0), halfWidth: 0.8 };
+    return J;
+  };
+
+  /* ---- Cable rope triceps pushdown: facing a high pulley, slight forward lean, elbows pinned to the sides; push
+     the rope down until the arms are nearly straight, hands apart at the bottom, then let the forearms come back
+     up to about level without the elbows moving. */
+  MOTION['other-tricep-pushdown'] = (t, b) => {
+    const J = {};
+    const fr = stand(J, b, { stance: 0.15, toeOut: 6, shin: 3, knee: 22, trunk: 10, head: -6 });
+    for (const S of ['L', 'R']) arm(J, b, S, fr, { flex: 10, abd: 5, elbow: lerp(105, 20, t), turn: -10, grip: true });
+    const shC = mix(J.shoulderL, J.shoulderR, 0.5);
+    J.props.cableRig = { anchor: v(shC.x + 0.38, 2.15, 0), handL: J.wristL, handR: J.wristR };
+    return J;
+  };
+
   window.PulseLiftMotion = {
     BODY,
     has: (id) => !!MOTION[id],

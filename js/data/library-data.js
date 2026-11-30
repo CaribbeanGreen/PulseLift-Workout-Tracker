@@ -166,7 +166,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Row both dumbbells up and back while squeezing rhomboids and mid-traps together.',
     'Pause 1 second at the top before lowering slowly to a full stretch.'
   ]),
-  makeEx('dumbbell', 'DB-16', 'db-renegade-row', 'bw-pushup', 'Dumbbell', 'Dumbbell Renegade Row', '3 × 8 / side', 'Compound', 'Advanced', ['core', 'lats', 'pecs'], ['triceps', 'upperBack', 'frontDelts'], [
+  makeEx('dumbbell', 'DB-16', 'db-renegade-row', 'db-renegade-row', 'Dumbbell', 'Dumbbell Renegade Row', '3 × 8 / side', 'Compound', 'Advanced', ['core', 'lats', 'pecs'], ['triceps', 'upperBack', 'frontDelts'], [
     'Assume a wide-foot push-up plank gripping hex dumbbells on the floor.',
     'Brace glutes and obliques hard to prevent hip rotation as you row one dumbbell to your ribs.',
     'Alternate sides with zero hip sway, combining anti-rotation core stability with back pulling.'
@@ -420,7 +420,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Lower the bar to the lower sternum with elbows tucked ~45°.',
     'Press to lockout—reduces shoulder strain while overloading the lower pectorals.'
   ]),
-  makeEx('barbell', 'BB-21', 'bb-close-grip-bench', 'bb-bench-press', 'Barbell', 'Close-Grip Barbell Bench Press', '3 × 8–10 reps', 'Compound', 'Intermediate', ['triceps', 'pecs'], ['frontDelts'], [
+  makeEx('barbell', 'BB-21', 'bb-close-grip-bench', 'bb-close-grip-bench', 'Barbell', 'Close-Grip Barbell Bench Press', '3 × 8–10 reps', 'Compound', 'Intermediate', ['triceps', 'pecs'], ['frontDelts'], [
     'Grip the barbell shoulder-width apart (do not put hands touching, which strains wrists).',
     'Keep elbows tucked close to your ribs as you lower the bar to your lower chest.',
     'Press explosively to lockout for heavy compound tricep overload.'
@@ -678,7 +678,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Drive elbows down toward your hips until your chin clears the bar.',
     'Lower smoothly to a full dead hang to train lats through their full length.'
   ]),
-  makeEx('bodyweight', 'BW-10', 'bw-chinup', 'bw-pullup', 'Bodyweight', 'Supinated Underhand Chin-Ups', '3 × 6–12 reps', 'Compound', 'Intermediate', ['biceps', 'lats'], ['upperBack', 'forearms', 'core'], [
+  makeEx('bodyweight', 'BW-10', 'bw-chinup', 'bw-chinup', 'Bodyweight', 'Supinated Underhand Chin-Ups', '3 × 6–12 reps', 'Compound', 'Intermediate', ['biceps', 'lats'], ['upperBack', 'forearms', 'core'], [
     'Grip the overhead bar shoulder-width apart with palms facing toward you (supinated).',
     'Pull your chest all the way up to the bar by driving elbows down and back.',
     'Places the biceps and lower lats in their strongest mechanical line of pull.'
@@ -822,7 +822,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Sweep handles together in front of your chest with a soft bend in the elbows.',
     'Cross wrists slightly at peak contraction to train the pecs in their fully shortened range.'
   ]),
-  makeEx('other', 'EQ-08', 'other-tricep-pushdown', 'cable-pulldown', 'Cable Pulley', 'Cable Rope Tricep Pushdown', '4 × 12–15 reps', 'Isolation', 'Beginner', ['triceps'], ['forearms', 'core'], [
+  makeEx('other', 'EQ-08', 'other-tricep-pushdown', 'other-tricep-pushdown', 'Cable Pulley', 'Cable Rope Tricep Pushdown', '4 × 12–15 reps', 'Isolation', 'Beginner', ['triceps'], ['forearms', 'core'], [
     'Pin elbows tightly to your sides and grip the rope attachment on a high pulley.',
     'Extend forearms straight down and pull the rope ends apart at the bottom.',
     'Keep shoulders still and squeeze triceps for 1 second at lockout.'

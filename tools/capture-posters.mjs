@@ -59,7 +59,7 @@ const SKIP = new Set(['anatomical-mannequin']);
 await send('Emulation.setDeviceMetricsOverride', { width: 600, height: 464, deviceScaleFactor: 1, mobile: false });
 await send('Page.navigate', { url: `${BASE}prototype/retarget.html?pose=goblet-squats&poster=1` });
 await sleep(2500);
-const poseIds = (await evalJs(`Object.keys(window.PulseLiftPoses.poseBuilders)`)).filter((id) => !SKIP.has(id));
+const poseIds = (await evalJs(`window.__retarget.ids`)).filter((id) => !SKIP.has(id) && (!process.env.POSES || process.env.POSES.split(',').includes(id)));
 for (const id of poseIds) {
   await send('Page.navigate', { url: `${BASE}prototype/retarget.html?pose=${id}&poster=1` });
   let ready = false;
