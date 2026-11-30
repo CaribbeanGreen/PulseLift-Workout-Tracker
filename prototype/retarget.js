@@ -1,16 +1,26 @@
 /*
- * Rebuild step 6c spike: drive the Human (Quaternius Superhero Male) from the old app's pose builders.
+ * Plays the motion data in js/data/poses.js (window.PulseLiftPoses) on the Human (Quaternius Superhero
+ * Male, CC0).
  *
- * The old builders (js/data/poses.js, window.PulseLiftPoses.poseBuilders) return joint positions per rep
- * position repT (0..1) in their own space: +X forward, +Y up, left at -Z, about 1.1 units tall.
- * Retargeting is by direction, so the differences in proportion do not matter:
- *   - torso and head bones get a full frame: "up" along the spine segment, "side" along the hip or
- *     shoulder line;
- *   - arm and leg bones get a frame from the limb direction plus the elbow or knee bend plane;
- *   - the pelvis is placed at the old pelvis position, scaled by leg length.
- * Props (dumbbells, bench, bar) are not drawn yet.
+ * The pose builders return joint positions per rep position repT (0..1) for a stick figure in its own
+ * space: +X forward, +Y up, left at -Z, about 1.1 units tall. They are turned into a pose of the Human:
+ *   - torso and head: each bone gets a full frame, "up" along the spine segment and "side" along the hip
+ *     or shoulder line;
+ *   - arms and legs: two-bone IK with the Human's own bone lengths. Hands and feet go where the stick
+ *     figure's did (feet planted, hands on the bar); the elbow or knee bends toward where the stick figure's
+ *     did. Elbows and knees never lock straight (at least about 20 degrees of bend), and if a leg cannot
+ *     reach, the hips come down instead of the foot leaving the floor;
+ *   - each limb bone's roll comes from its hinge axis (upper bone x lower bone), so a knee bent to 90
+ *     degrees or a fully curled elbow can never twist;
+ *   - anything held (bar, dumbbell, kettlebell, ball) is pushed out of the body (thighs, shins, torso,
+ *     head, measured from the Human's mesh) before the arms are solved, so it never passes through a leg;
+ *   - the hand turns to wrap the handle (overhand, underhand or neutral, set per movement) and the fingers
+ *     close toward the palm; hands on the floor lie flat.
  *
  * URL: retarget.html?pose=<id>&t=<0..1000> (t pauses at that point of the rep).
+ *      &poster=1 one framed still (tools/capture-posters.mjs)
+ *      &sheet=1 contact sheet (&phases=1 start/middle/peak per movement, &from=&count= a slice, &view=side)
+ *      &embed=1 inside the tracker's Studio
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -20,6 +30,8 @@ const Q = new URLSearchParams(location.search);
 const PB = window.PulseLiftPoses.poseBuilders;
 const evalCycle = window.PulseLiftPoses.evaluateRepCycle;
 const $ = (id) => document.getElementById(id);
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const clamp = THREE.MathUtils.clamp;
 
 // ---- scene ----
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -41,7 +53,7 @@ function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = i
 addEventListener('resize', resize); resize();
 
 // ---- old space -> three space: old +X forward -> +Z, old -Z (left) -> +X ----
-const toT = (p) => new THREE.Vector3(-p.z, p.y, p.x);
+const toT = (p) => V3(-p.z, p.y, p.x);
 
 // ---- load the Human ----
 // Only the normal map is stored with the model; skip the other textures (same rule as proto.js)
@@ -65,6 +77,7 @@ model.updateMatrixWorld(true);
 const B = {};
 model.traverse((o) => { if (o.isBone) B[o.name] = o; });
 const wpos = (b) => b.getWorldPosition(new THREE.Vector3());
+const wquat = (b) => b.getWorldQuaternion(new THREE.Quaternion());
 
 // Rest data: world position, world quaternion, and axis to the child joint
 const CHILD = {
@@ -76,36 +89,68 @@ const REST = {};
 for (const name of [...Object.keys(CHILD), 'Head']) {
   const b = B[name];
   const p = wpos(b);
-  const axis = CHILD[name] ? wpos(B[CHILD[name]]).sub(p).normalize() : new THREE.Vector3(0, 1, 0);
-  REST[name] = { pos: p, quat: b.getWorldQuaternion(new THREE.Quaternion()), axis };
+  const axis = CHILD[name] ? wpos(B[CHILD[name]]).sub(p).normalize() : V3(0, 1, 0);
+  REST[name] = { pos: p, quat: wquat(b), axis };
 }
-// Hand grip: curl the finger bones about their local bend axis when a prop is held.
-const FINGERS = ['index', 'middle', 'ring', 'pinky'];
-const GRIP_AXIS = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }[Q.get('gripAxis') || 'z'];
-const GRIP_SIGN = Number(Q.get('gripSign') || 1);
-const fingerRest = new Map();
-model.traverse((o) => { if (o.isBone && /^(index|middle|ring|pinky|thumb)_0[123]_[lr]$/.test(o.name)) fingerRest.set(o, o.quaternion.clone()); });
-function setGrip(side, amount) {
-  for (const [b, q] of fingerRest) {
-    if (!b.name.endsWith('_' + side)) continue;
-    const isThumb = b.name.startsWith('thumb');
-    const angle = GRIP_SIGN * amount * (isThumb ? 0.45 : b.name.includes('_01_') ? 1.05 : 1.25);
-    b.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(GRIP_AXIS, angle));
+
+// ---- the Human's measurements (world metres) ----
+const dist = (a, b) => wpos(B[a]).distanceTo(wpos(B[b]));
+const LEN = { ua: dist('upperarm_l', 'lowerarm_l'), fa: dist('lowerarm_l', 'hand_l'), th: dist('thigh_l', 'calf_l'), sh: dist('calf_l', 'foot_l') };
+const humanLeg = LEN.th + LEN.sh;
+// Limb and torso thickness, measured from the mesh (98th percentile distance of each bone's vertices from the bone)
+const RADIUS = { thigh: 0.12, shin: 0.07, torso: 0.145, head: 0.115 };
+const REACH = 0.985;            // at most 98.5% of full reach: about 20 degrees of bend, never locked
+const GRIP_ALONG = 0.118, GRIP_OUT = 0.028; // where a handle sits in a closed hand, from the wrist
+
+// ---- hands: axis (wrist -> knuckles), palm normal, curl axis, in each hand bone's own space ----
+const HAND = {};
+for (const s of ['l', 'r']) {
+  const h = B['hand_' + s];
+  const hp = wpos(h), inv = wquat(h).invert();
+  const loc = (n) => wpos(B[n]).sub(hp).applyQuaternion(inv);
+  const idx = loc('index_01_' + s), pky = loc('pinky_01_' + s), thb = loc('thumb_01_' + s);
+  const a = loc('middle_01_' + s).normalize();
+  const n = new THREE.Vector3().crossVectors(a, pky.clone().sub(idx)).normalize();
+  if (n.dot(thb.clone().addScaledVector(a, -thb.dot(a))) < 0) n.negate(); // the palm is on the thumb side
+  const k = new THREE.Vector3().crossVectors(a, n).normalize();        // turning about k closes the fingers
+  HAND[s] = {
+    a, n, k, inv,
+    thumbSign: idx.clone().sub(pky).dot(k) > 0 ? 1 : -1,                 // the thumb side is +k or -k
+    Minv: new THREE.Matrix4().makeBasis(a, n, k).invert(),
+    restLocal: h.quaternion.clone(),
+  };
+}
+const FINGERS = [];
+model.traverse((o) => {
+  const m = o.isBone && /^(index|middle|ring|pinky|thumb)_0([123])_([lr])$/.exec(o.name);
+  if (!m) return;
+  const s = m[3], H = HAND[s];
+  const rel = H.inv.clone().multiply(wquat(o)); // this bone's rest orientation in hand space
+  let axis = H.k.clone();
+  if (m[1] === 'thumb') {
+    // Base joint: opposition, turning the thumb about the hand axis until it faces the fingers across the palm.
+    // Outer joints: flexion, wrapping the tip around the handle.
+    const t = wpos(B['thumb_03_' + s]).sub(wpos(B['thumb_01_' + s])).applyQuaternion(H.inv).normalize();
+    if (m[2] === '1') axis = H.a.clone().multiplyScalar(new THREE.Vector3().crossVectors(H.a, t).dot(H.n) >= 0 ? 1 : -1);
+    else axis = new THREE.Vector3().crossVectors(t, H.n).normalize();
+  }
+  FINGERS.push({ b: o, s, seg: +m[2], thumb: m[1] === 'thumb', pinky: m[1] === 'pinky', rest: o.quaternion.clone(), axis: axis.applyQuaternion(rel.invert()).normalize() });
+});
+const CURL = { grip: [1.2, 1.45, 0.95], cup: [0.55, 0.6, 0.35], relax: [0.22, 0.32, 0.18], flat: [0.04, 0.05, 0.03] };
+const THUMB = { grip: [0.95, 0.55, 0.7], cup: [0.35, 0.2, 0.2], relax: [0.15, 0.12, 0.08], flat: [0, 0.02, 0] };
+const _q = new THREE.Quaternion();
+function setFingers(s, mode) {
+  for (const f of FINGERS) {
+    if (f.s !== s) continue;
+    const ang = (f.thumb ? THUMB : CURL)[mode][f.seg - 1] * (f.pinky && mode === 'grip' ? 1.06 : 1);
+    f.b.quaternion.copy(f.rest).multiply(_q.setFromAxisAngle(f.axis, ang));
   }
 }
 
-const humanLeg = wpos(B.thigh_l).distanceTo(wpos(B.calf_l)) + wpos(B.calf_l).distanceTo(wpos(B.foot_l));
-
-// Rest "side" for each bone. Torso: character left (+X). Limbs: the way the joint bends,
-// forward for elbows (+Z), backward for knees (-Z). Feet: character left.
-const LEFT = new THREE.Vector3(1, 0, 0), FWD = new THREE.Vector3(0, 0, 1), BACK = new THREE.Vector3(0, 0, -1);
-const REST_SIDE = {
-  pelvis: LEFT, spine_01: LEFT, spine_02: LEFT, spine_03: LEFT, neck_01: LEFT, Head: LEFT,
-  upperarm_l: FWD, lowerarm_l: FWD, upperarm_r: FWD, lowerarm_r: FWD,
-  thigh_l: BACK, calf_l: BACK, thigh_r: BACK, calf_r: BACK, foot_l: LEFT, foot_r: LEFT,
-};
-
-// Orthonormal frame from an axis and a side hint -> quaternion
+// ---- bone frames ----
+// Torso bones: axis along the bone, side = character left. Limbs: side = the hinge axis (upper bone x lower
+// bone), which stays perpendicular to both bones at any bend, so the roll is always defined.
+const LEFT = V3(1, 0, 0), FWD = V3(0, 0, 1), BACK = V3(0, 0, -1);
 const _m = new THREE.Matrix4();
 function frameQuat(axis, side) {
   const a = axis.clone().normalize();
@@ -115,43 +160,115 @@ function frameQuat(axis, side) {
   const c = new THREE.Vector3().crossVectors(a, s);
   return new THREE.Quaternion().setFromRotationMatrix(_m.makeBasis(a, s, c));
 }
+const LIMBS = { l: { arm: ['upperarm_l', 'lowerarm_l'], leg: ['thigh_l', 'calf_l'] }, r: { arm: ['upperarm_r', 'lowerarm_r'], leg: ['thigh_r', 'calf_r'] } };
 const restFrame = {};
-for (const n of Object.keys(REST)) restFrame[n] = frameQuat(REST[n].axis, REST_SIDE[n]);
-
+for (const n of ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'foot_l', 'foot_r']) restFrame[n] = frameQuat(REST[n].axis, LEFT);
+for (const s of ['l', 'r']) {
+  for (const [kind, bend] of [['arm', FWD], ['leg', BACK]]) { // elbows bend forward, knees backward
+    const [up, lo] = LIMBS[s][kind];
+    const hinge = new THREE.Vector3().crossVectors(REST[up].axis, bend).normalize();
+    restFrame[up] = frameQuat(REST[up].axis, hinge);
+    restFrame[lo] = frameQuat(REST[lo].axis, hinge);
+  }
+}
 // World target rotation -> bone local quaternion (parents are set first)
 function setWorld(name, axis, side) {
   const b = B[name];
   const target = frameQuat(axis, side).multiply(restFrame[name].clone().invert()).multiply(REST[name].quat);
-  const parentQ = b.parent.getWorldQuaternion(new THREE.Quaternion());
-  b.quaternion.copy(parentQ.invert().multiply(target));
+  b.quaternion.copy(wquat(b.parent).invert().multiply(target));
   b.updateMatrixWorld(true);
 }
-
-// Bend direction of a two-bone limb (for its hinge); falls back to `def` when the limb is straight
-const lastBend = {};
-function bendDir(key, a, b, c, def) {
-  const u = b.clone().sub(a).normalize(), l = c.clone().sub(b).normalize();
-  const perp = l.clone().sub(u.clone().multiplyScalar(l.dot(u)));
-  if (perp.lengthSq() > 1e-4) lastBend[key] = perp.normalize();
-  return lastBend[key] || def;
+const memo = {}; // last hinge / pole per limb, used when a limb is straight
+function setLimb(up, lo, a, b, c) {
+  const u = b.clone().sub(a), l = c.clone().sub(b);
+  const hinge = new THREE.Vector3().crossVectors(u, l);
+  if (hinge.lengthSq() > 1e-10) memo['h' + up] = hinge.normalize();
+  const h = memo['h' + up] || LEFT;
+  setWorld(up, u, h);
+  setWorld(lo, l, h);
 }
 
-// Ghost of the old joints, to compare
-const ghost = new THREE.Group(); scene.add(ghost);
-const dotGeo = new THREE.SphereGeometry(0.018, 10, 8), dotMat = new THREE.MeshBasicMaterial({ color: 0xffb24a });
+// Two-bone IK: root, target, bone lengths, the side the joint bends toward
+function ik(root, target, L1, L2, pole) {
+  const d = target.clone().sub(root);
+  const len = clamp(d.length(), Math.abs(L1 - L2) + 0.02, (L1 + L2) * REACH);
+  const f = d.lengthSq() > 1e-10 ? d.normalize() : V3(0, -1, 0);
+  const b = pole.clone().addScaledVector(f, -pole.dot(f));
+  if (b.lengthSq() < 1e-8) b.set(f.y, -f.x, f.z).addScaledVector(f, -b.dot(f));
+  b.normalize();
+  const cosA = clamp((L1 * L1 + len * len - L2 * L2) / (2 * L1 * len), -1, 1);
+  return { mid: root.clone().addScaledVector(f, L1 * cosA).addScaledVector(b, L1 * Math.sqrt(1 - cosA * cosA)), end: root.clone().addScaledVector(f, len) };
+}
+// Which way the stick figure's elbow or knee pointed (component of the joint off the root->end line)
+function oldPole(key, r, m, e, fallback) {
+  const f = e.clone().sub(r).normalize();
+  const p = m.clone().sub(r); p.addScaledVector(f, -p.dot(f));
+  if (p.lengthSq() > 1e-6) memo['p' + key] = p.normalize();
+  return memo['p' + key] || fallback;
+}
 
-// ---- props from the builder's `props` field (dumbbells, barbell, kettlebell, flat bench) ----
+// ---- body collision ----
+function closestSegSeg(p1, q1, p2, q2) {
+  const d1 = q1.clone().sub(p1), d2 = q2.clone().sub(p2), r = p1.clone().sub(p2);
+  const a = d1.dot(d1), e = d2.dot(d2), f = d2.dot(r);
+  let s = 0, t = 0;
+  if (a > 1e-9 || e > 1e-9) {
+    if (a <= 1e-9) t = clamp(f / e, 0, 1);
+    else {
+      const c = d1.dot(r);
+      if (e <= 1e-9) s = clamp(-c / a, 0, 1);
+      else {
+        const b = d1.dot(d2), den = a * e - b * b;
+        s = den > 1e-9 ? clamp((b * f - c * e) / den, 0, 1) : 0;
+        t = (b * s + f) / e;
+        if (t < 0) { t = 0; s = clamp(-c / a, 0, 1); } else if (t > 1) { t = 1; s = clamp((b - c) / a, 0, 1); }
+      }
+    }
+  }
+  return [p1.clone().addScaledVector(d1, s), p2.clone().addScaledVector(d2, t)];
+}
+function bodyCapsules() {
+  const caps = [];
+  for (const s of ['l', 'r']) {
+    caps.push([wpos(B['thigh_' + s]), wpos(B['calf_' + s]), RADIUS.thigh]);
+    caps.push([wpos(B['calf_' + s]), wpos(B['foot_' + s]), RADIUS.shin]);
+  }
+  const pel = wpos(B.pelvis), neck = wpos(B.neck_01), head = wpos(B.Head), up = neck.clone().sub(pel).normalize();
+  caps.push([pel, neck, RADIUS.torso]);
+  caps.push([head.clone().addScaledVector(up, 0.03), head.clone().addScaledVector(up, 0.15), RADIUS.head]);
+  return caps;
+}
+// How far a held object (segment a-b, radius r) must move to clear the body
+function clearance(a, b, r, caps, fallback) {
+  const shift = V3();
+  for (let it = 0; it < 4; it++) {
+    let moved = false;
+    for (const [c0, c1, cr] of caps) {
+      const [po, pc] = closestSegSeg(a.clone().add(shift), b.clone().add(shift), c0, c1);
+      const d = po.distanceTo(pc), need = cr + r;
+      if (d < need) {
+        shift.addScaledVector(d > 1e-5 ? po.sub(pc).divideScalar(d) : fallback, need - d + 0.003);
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  return shift;
+}
+
+// ---- props ----
 const iron = new THREE.MeshStandardMaterial({ color: 0x1b1f27, roughness: 0.45, metalness: 0.6 });
 const steel = new THREE.MeshStandardMaterial({ color: 0x9aa3b2, roughness: 0.3, metalness: 0.85 });
 const pad = new THREE.MeshStandardMaterial({ color: 0x1d2333, roughness: 0.8 });
+const DB = { handle: 0.13, head: 0.055, headLen: 0.07 };
 function makeDumbbell() {
   const g = new THREE.Group();
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.16, 12), steel);
-  g.add(handle);
-  for (const s of [-1, 1]) { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.07, 16), iron); h.position.y = s * 0.115; g.add(h); }
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, DB.handle + 0.04, 12), steel));
+  for (const s of [-1, 1]) { const h = new THREE.Mesh(new THREE.CylinderGeometry(DB.head, DB.head, DB.headLen, 16), iron); h.position.y = s * (DB.handle + DB.headLen) / 2; g.add(h); }
   g.traverse((o) => { o.castShadow = true; });
-  return g; // long axis = local +Y
+  return g; // long axis = local +Y, centred on the handle
 }
+const DB_HALF = (DB.handle + 2 * DB.headLen) / 2; // centre to the end of a head
 const PROPS = {
   dbL: makeDumbbell(), dbR: makeDumbbell(), goblet: makeDumbbell(),
   bar: (() => {
@@ -163,10 +280,10 @@ const PROPS = {
   })(),
   kb: (() => {
     const g = new THREE.Group();
-    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.085, 20, 16), iron));
-    const h = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 8, 20, Math.PI), iron); h.position.y = 0.08; g.add(h);
+    const bell = new THREE.Mesh(new THREE.SphereGeometry(0.085, 20, 16), iron); bell.position.y = -0.11; g.add(bell);
+    const h = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 8, 20, Math.PI), iron); h.rotation.z = Math.PI; h.position.y = -0.0; g.add(h);
     g.traverse((o) => { o.castShadow = true; });
-    return g;
+    return g; // origin = middle of the handle; the bell hangs along local -Y
   })(),
   bench: (() => {
     const g = new THREE.Group();
@@ -184,6 +301,11 @@ Object.values(PROPS).forEach((p) => scene.add(p));
 // Pool of rods (bars, uprights, cables), reused every frame
 const rods = [];
 let rodsUsed = 0;
+const Y = V3(0, 1, 0);
+function placeAlong(obj, a, b) { // centre between a and b, local +Y along a->b
+  obj.position.copy(a).add(b).multiplyScalar(0.5);
+  obj.quaternion.setFromUnitVectors(Y, b.clone().sub(a).normalize());
+}
 function rod(a, b, r, mat) {
   let m = rods[rodsUsed];
   if (!m) { m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12), mat); m.castShadow = true; scene.add(m); rods.push(m); }
@@ -192,79 +314,17 @@ function rod(a, b, r, mat) {
   placeAlong(m, a, b);
   m.scale.set(r, a.distanceTo(b), r);
 }
-const Y = new THREE.Vector3(0, 1, 0);
-function placeAlong(obj, a, b) { // centre between a and b, local +Y along a->b
-  obj.position.copy(a).add(b).multiplyScalar(0.5);
-  obj.quaternion.setFromUnitVectors(Y, b.clone().sub(a).normalize());
-}
 function oldBox(name, c, hx, hy, hz) { // old renderer's drawFlatBox(centre, half extents) in old space
   const m = PROPS.bench.getObjectByName(name);
   m.position.copy(toT(c).multiplyScalar(scale).add(offset));
   m.scale.set(2 * hz * scale, 2 * hy * scale, 2 * hx * scale); // old X -> three Z, old Z -> three X
 }
-const grip = (side) => wpos(B['hand_' + side]).lerp(wpos(B['middle_01_' + side]), 0.55);
-function applyProps(props, J) {
-  // Props follow the Human's hands: keep each prop's offset from the old wrists, but measure it from
-  // the Human's grip, since its arms do not land exactly on the old wrist positions.
-  const gL = grip('l'), gR = grip('r'), gMid = gL.clone().add(gR).multiplyScalar(0.5);
-  const oldMid = J.wristL.clone().add(J.wristR).multiplyScalar(0.5);
-  const fromHands = (v) => gMid.clone().add(toT(v).multiplyScalar(scale).add(offset).sub(oldMid));
-  const P = (v) => toT(v).multiplyScalar(scale).add(offset);
-  Object.values(PROPS).forEach((p) => { p.visible = false; });
-  rods.forEach((m) => { m.visible = false; }); rodsUsed = 0;
-  if (!props) return;
-  const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  if (props.pullUpBar) { // bar at the Human's grip height, uprights to the floor
-    const y = gMid.y + 0.02, z = gMid.z, w = 0.58 * scale;
-    rod(V(gMid.x - w, y, z), V(gMid.x + w, y, z), 0.022 * scale, steel);
-    for (const sx of [-1, 1]) rod(V(gMid.x + sx * w, 0, z), V(gMid.x + sx * w, y, z), 0.028 * scale, iron);
-  }
-  if (props.dipBars) { // one bar under each hand, running forward
-    for (const g of [gL, gR]) {
-      const y = g.y - 0.02, L = 0.35 * scale;
-      rod(V(g.x, y, g.z - L), V(g.x, y, g.z + L), 0.022 * scale, steel);
-      rod(V(g.x, 0, g.z - L * 0.85), V(g.x, y, g.z - L * 0.85), 0.026 * scale, iron);
-    }
-  }
-  if (props.cableRig) { // column at the anchor, cables to the hands
-    const a = P(props.cableRig.anchor);
-    // column stands in front of the lifter; an overhead arm reaches back to the pulley at the anchor
-    const top = Math.max(a.y + 0.06 * scale, 1.9 * scale), cz = Math.max(a.z, J.pelvis.z + 0.5 * scale);
-    rod(V(a.x, 0, cz), V(a.x, top, cz), 0.032 * scale, iron);
-    rod(V(a.x, top, cz), V(a.x, top, a.z), 0.024 * scale, iron);
-    if (top - a.y > 0.02) rod(V(a.x, top, a.z), a, 0.006 * scale, steel);
-    rod(a, gL, 0.006 * scale, steel); rod(a, gR, 0.006 * scale, steel);
-  }
-  if (props.medBall) { PROPS.medBall.position.copy(fromHands(props.medBall.center)); PROPS.medBall.scale.setScalar(scale); PROPS.medBall.visible = true; }
-  if (props.pairDumbbells) {
-    const d = props.pairDumbbells, ax = toT(d.axis || { x: 0, y: 0, z: 1 }).normalize();
-    for (const [obj, c, g, w] of [[PROPS.dbL, d.leftCenter, gL, J.wristL], [PROPS.dbR, d.rightCenter, gR, J.wristR]]) {
-      if (!c) continue;
-      const p = g.clone().add(P(c).sub(w).multiplyScalar(0.35)); // mostly in the hand
-      placeAlong(obj, p.clone().sub(ax.clone().multiplyScalar(0.1)), p.clone().add(ax.clone().multiplyScalar(0.1)));
-      obj.scale.setScalar(scale); obj.visible = true;
-    }
-  }
-  if (props.gobletDumbbell) { placeAlong(PROPS.goblet, fromHands(props.gobletDumbbell.bottom), fromHands(props.gobletDumbbell.top)); PROPS.goblet.scale.setScalar(scale * 1.15); PROPS.goblet.visible = true; }
-  if (props.barbell) {
-    const c = fromHands(props.barbell.center), hw = props.barbell.halfWidth * scale;
-    const bar = PROPS.bar; bar.visible = true;
-    placeAlong(bar, c.clone().add(new THREE.Vector3(-hw, 0, 0)), c.clone().add(new THREE.Vector3(hw, 0, 0)));
-    bar.children[0].scale.y = 2 * hw;
-    bar.getObjectByName('plate-1').position.y = -hw * 0.82; bar.getObjectByName('plate1').position.y = hw * 0.82;
-  }
-  if (props.kettlebell) { PROPS.kb.position.copy(fromHands(props.kettlebell.pos)); PROPS.kb.scale.setScalar(scale); PROPS.kb.visible = true; }
-  if (props.flatBench) {
-    PROPS.bench.visible = true;
-    oldBox('top', { x: -0.22, y: 0.28, z: 0 }, 0.56, 0.04, 0.17);
-    oldBox('leg1', { x: -0.62, y: 0.14, z: 0 }, 0.04, 0.14, 0.14);
-    oldBox('leg2', { x: 0.22, y: 0.14, z: 0 }, 0.04, 0.14, 0.14);
-  }
-}
 
-// Pose fixes on top of the old builders (old space). cable-pulldown: the old figure stands with
-// its hands up at a cable; on the Human that reads as floating, so it is drawn as a tall-kneeling
-// pulldown (hips over knees, shins flat behind), which also fits the kneeling cable crunch.
+// ---- movement-specific settings ----
+// Grip per movement for handles that run left-right: 'over' (thumbs toward each other) or 'under' (thumbs out).
+const GRIP = { 'db-bicep-curl': 'under' };
+// Pose fixes on top of the builders (old space). cable-pulldown: the stick figure stands with its hands up
+// at a cable; it is drawn as a tall-kneeling pulldown (hips over knees, shins flat behind).
 const POSE_FIX = {
   'cable-pulldown': (r) => {
     const kneeH = 0.07, thigh = Math.hypot(r.kneeL.x - r.hipL.x, r.kneeL.y - r.hipL.y, r.kneeL.z - r.hipL.z);
@@ -281,54 +341,293 @@ const POSE_FIX = {
     return r;
   },
 };
-const buildPose = (id, t) => (POSE_FIX[id] ? POSE_FIX[id](PB[id](t)) : PB[id](t));
+// Movements rewritten for the Human (js/data/motion.js) win over the stick-figure builders (poses.js)
+const MOTION = window.PulseLiftMotion;
+const hipC0 = wpos(B.thigh_l).add(wpos(B.thigh_r)).multiplyScalar(0.5), neck0 = wpos(B.neck_01), sh0 = wpos(B.upperarm_l);
+const BODY = MOTION ? Object.assign({}, MOTION.BODY, {
+  th: LEN.th, sh: LEN.sh, ua: LEN.ua, fa: LEN.fa, torso: neck0.distanceTo(hipC0),
+  shDrop: neck0.y - sh0.y, shBack: neck0.z - sh0.z, shW: Math.abs(sh0.x - neck0.x),
+  hipW: Math.abs(wpos(B.thigh_l).x - hipC0.x), ankleH: wpos(B.foot_l).y
+}) : null;
+const isNew = (id) => !!(MOTION && MOTION.has(id));
+const buildPose = (id, t) => (isNew(id) ? MOTION.build(id, t, BODY)
+  : POSE_FIX[id] ? POSE_FIX[id](PB[id](t, t)) : PB[id](t, t)); // 2nd arg: raw cycle (mannequin breath)
 
-let scale = 1, offset = new THREE.Vector3(), lastJ = null;
+// Ghost of the old joints, to compare
+const ghost = new THREE.Group(); scene.add(ghost);
+const dotGeo = new THREE.SphereGeometry(0.018, 10, 8), dotMat = new THREE.MeshBasicMaterial({ color: 0xffb24a });
+
+// ---- hand orientation ----
+// Turn the hand so its axis is a and its palm faces n (world, orthonormal). Most of the roll about the
+// forearm goes into the forearm (pronation / supination), so the wrist itself does not twist.
+function orientHand(s, a, n) {
+  const H = HAND[s], hand = B['hand_' + s], fore = B['lowerarm_' + s];
+  const F = wpos(hand).sub(wpos(fore)).normalize();
+  const natural = wquat(fore).multiply(H.restLocal);
+  const n0 = H.n.clone().applyQuaternion(natural);
+  const p0 = n0.addScaledVector(F, -n0.dot(F)), p1 = n.clone().addScaledVector(F, -n.dot(F));
+  if (p0.lengthSq() > 1e-6 && p1.lengthSq() > 1e-6) {
+    p0.normalize(); p1.normalize();
+    const roll = Math.atan2(F.dot(new THREE.Vector3().crossVectors(p0, p1)), p0.dot(p1));
+    const qw = _q.setFromAxisAngle(F, roll * 0.75).multiply(wquat(fore));
+    fore.quaternion.copy(wquat(fore.parent).invert().multiply(qw));
+    fore.updateMatrixWorld(true);
+  }
+  const k = new THREE.Vector3().crossVectors(a, n);
+  const target = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a, n, k).multiply(H.Minv));
+  hand.quaternion.copy(wquat(fore).invert().multiply(target));
+  hand.updateMatrixWorld(true);
+}
+const perp = (v, to) => v.clone().addScaledVector(to, -v.dot(to)); // v without its component along unit `to`
+
+// ---- the pose ----
+let scale = 1, offset = V3(), lastJ = null;
+const gripOff = { l: null, r: null };
 function applyPose(poseId, repT) {
   const raw = buildPose(poseId, repT);
   const J = {};
   for (const [k, v] of Object.entries(raw)) if (v && typeof v.x === 'number') J[k] = toT(v).multiplyScalar(scale).add(offset);
+  const P = (v) => toT(v).multiplyScalar(scale).add(offset);
+  const p = raw.props || {};
 
-  // pelvis position
-  const pelvisParent = B.pelvis.parent;
-  B.pelvis.position.copy(pelvisParent.worldToLocal(J.pelvis.clone().add(new THREE.Vector3(0, REST.pelvis.pos.y - REST.thigh_l.pos.y, 0))));
-  B.pelvis.updateMatrixWorld(true);
-
+  // 1. Pelvis and spine. The pelvis is placed so the Human's hip joints are centred on the old ones.
   const hipSide = J.hipL.clone().sub(J.hipR), shSide = J.shoulderL.clone().sub(J.shoulderR);
   setWorld('pelvis', J.waist.clone().sub(J.pelvis), hipSide);
+  const hipMid = () => wpos(B.thigh_l).add(wpos(B.thigh_r)).multiplyScalar(0.5);
+  const movePelvis = (delta) => {
+    B.pelvis.position.copy(B.pelvis.parent.worldToLocal(wpos(B.pelvis).add(delta)));
+    B.pelvis.updateMatrixWorld(true);
+  };
+  movePelvis(J.hipL.clone().add(J.hipR).multiplyScalar(0.5).sub(hipMid()));
   setWorld('spine_01', J.waist.clone().sub(J.pelvis), hipSide);
   setWorld('spine_02', J.chest.clone().sub(J.waist), shSide);
   setWorld('spine_03', J.neck.clone().sub(J.chest), shSide);
   setWorld('neck_01', J.head.clone().sub(J.neck), shSide);
   setWorld('Head', J.head.clone().sub(J.neck), shSide);
+  const up = J.neck.clone().sub(J.pelvis).normalize();
+  const fwd = new THREE.Vector3().crossVectors(hipSide, up).normalize(); // chest forward (left x up)
 
-  const fwd = J.chest.clone().sub(J.pelvis).cross(hipSide).normalize().negate(); // body forward
+  // 2. Legs: feet where the old feet were (hip width corrected); if a leg cannot reach, lower the hips.
+  const latH = wpos(B.thigh_l).sub(wpos(B.thigh_r)).normalize();
+  const legT = {};
+  let drop = 0;
   for (const s of ['l', 'r']) {
-    const S = s.toUpperCase();
-    const sh = J['shoulder' + S], el = J['elbow' + S], wr = J['wrist' + S];
-    const hip = J['hip' + S], kn = J['knee' + S], an = J['ankle' + S], toe = J['toe' + S];
-    const armBend = bendDir('arm' + s, sh, el, wr, fwd);
-    setWorld('upperarm_' + s, el.clone().sub(sh), armBend);
-    setWorld('lowerarm_' + s, wr.clone().sub(el), armBend);
-    const legBend = bendDir('leg' + s, hip, kn, an, fwd.clone().negate());
-    setWorld('thigh_' + s, kn.clone().sub(hip), legBend);
-    setWorld('calf_' + s, an.clone().sub(kn), legBend);
-    if (toe) setWorld('foot_' + s, toe.clone().sub(an), hipSide);
+    const S = s.toUpperCase(), H = wpos(B['thigh_' + s]);
+    const corr = latH.clone().multiplyScalar(H.clone().sub(J['hip' + S]).dot(latH));
+    const A = J['ankle' + S].clone().add(corr), T = J['toe' + S] ? J['toe' + S].clone().add(corr) : null;
+    legT[s] = { A, T };
+    const max = humanLeg * REACH, hz = Math.hypot(A.x - H.x, A.z - H.z);
+    if (A.distanceTo(H) > max && hz < max && H.y > A.y) drop = Math.max(drop, (H.y - A.y) - Math.sqrt(max * max - hz * hz));
+  }
+  if (drop > 0) movePelvis(V3(0, -drop, 0));
+  for (const s of ['l', 'r']) {
+    const S = s.toUpperCase(), [up_, lo] = LIMBS[s].leg, H = wpos(B[up_]);
+    const pole = oldPole('leg' + s, J['hip' + S], J['knee' + S], J['ankle' + S], fwd);
+    const { mid, end } = ik(H, legT[s].A, LEN.th, LEN.sh, pole);
+    setLimb(up_, lo, H, mid, end);
+    if (legT[s].T) setWorld('foot_' + s, legT[s].T.clone().sub(end), hipSide);
+  }
+  model.updateMatrixWorld(true);
+
+  // 3. What each hand does, and where the held object should be (old positions, shoulder width corrected)
+  const latS = wpos(B.upperarm_l).sub(wpos(B.upperarm_r)).normalize();
+  const shared = !!(p.gobletDumbbell || p.medBall || (p.kettlebell && J.wristL.distanceTo(J.wristR) < 0.3 * scale));
+  const hands = {};
+  for (const s of ['l', 'r']) {
+    const S = s.toUpperCase(), sh = wpos(B['upperarm_' + s]);
+    const corr = shared ? V3() : latS.clone().multiplyScalar(sh.clone().sub(J['shoulder' + S]).dot(latS));
+    hands[s] = { S, sh, G: J['wrist' + S].clone().add(corr), mode: 'relax' };
+  }
+  const other = (s) => hands[s === 'l' ? 'r' : 'l'];
+  const caps = bodyCapsules();
+  const headward = J.neck.clone().sub(J.pelvis).normalize();
+  const barLike = p.barbell || p.pullUpBar || (p.cableRig && poseId === 'cable-pulldown');
+  let held = null; // shared object: { a, b } segment centre line
+  if (barLike) {
+    const gl = hands.l.G, gr = hands.r.G, ax = gr.clone().sub(gl).normalize();
+    const shift = clearance(gl.clone().addScaledVector(ax, -0.12), gr.clone().addScaledVector(ax, 0.12), 0.02, caps, fwd);
+    for (const s of ['l', 'r']) { const h = hands[s]; h.G.add(shift); h.mode = 'grip'; h.D = ax.clone(); h.thumb = other(s).G.clone().sub(h.G); }
+  } else if (p.pairDumbbells) {
+    const D = toT(p.pairDumbbells.axis || { x: 0, y: 0, z: 1 }).normalize();
+    const lateral = Math.abs(D.dot(latS)) > 0.7;
+    for (const s of ['l', 'r']) {
+      const h = hands[s];
+      h.G.add(clearance(h.G.clone().addScaledVector(D, -DB_HALF), h.G.clone().addScaledVector(D, DB_HALF), DB.head, caps, fwd));
+      h.mode = 'grip'; h.D = D.clone();
+      h.thumb = lateral ? other(s).G.clone().sub(h.G).multiplyScalar(GRIP[poseId] === 'under' ? -1 : 1) : headward.clone().add(fwd);
+    }
+  } else if (p.gobletDumbbell) {
+    // Held upright by the top head, hands cupped under it
+    const bot = P(p.gobletDumbbell.bottom), top = P(p.gobletDumbbell.top), ax = top.clone().sub(bot).normalize();
+    const c = hands.l.G.clone().add(hands.r.G).multiplyScalar(0.5);
+    const shift = clearance(c.clone().addScaledVector(ax, -2 * DB_HALF + 0.05), c.clone().addScaledVector(ax, 0.05), DB.head, caps, fwd);
+    held = { kind: 'goblet', c: c.add(shift), ax };
+    for (const s of ['l', 'r']) { const h = hands[s]; h.mode = 'cup'; h.G = held.c.clone().addScaledVector(latS, (s === 'l' ? 1 : -1) * (DB.head + 0.01)).addScaledVector(ax, -0.03); }
+  } else if (p.medBall) {
+    const c0 = P(p.medBall.center);
+    const c = c0.add(clearance(c0, c0, 0.12, caps, fwd));
+    held = { kind: 'ball', c };
+    for (const s of ['l', 'r']) { const h = hands[s]; h.mode = 'cup'; h.G = c.clone().addScaledVector(latS, (s === 'l' ? 1 : -1) * 0.13); }
+  } else if (p.kettlebell) {
+    const both = shared;
+    const c = both ? hands.l.G.clone().add(hands.r.G).multiplyScalar(0.5) : null;
+    for (const s of ['l', 'r']) {
+      const h = hands[s];
+      if (!both && P(p.kettlebell.pos).distanceTo(h.G) > P(p.kettlebell.pos).distanceTo(other(s).G)) continue;
+      if (both) h.G = c.clone().addScaledVector(latS, (s === 'l' ? 1 : -1) * 0.045);
+      h.G.add(clearance(h.G.clone().addScaledVector(Y, -0.11), h.G.clone().addScaledVector(Y, -0.11), 0.085, caps, fwd));
+      h.mode = 'grip'; h.D = latS.clone(); h.thumb = both ? other(s).G.clone().sub(h.G) : fwd.clone();
+      h.kb = true;
+    }
+  } else if (p.dipBars) {
+    const along = perp(fwd, Y).normalize();
+    for (const s of ['l', 'r']) { const h = hands[s]; h.mode = 'grip'; h.D = along.clone(); h.thumb = along.clone(); }
+  } else if (p.cableRig) { // rope handles: neutral, thumbs back toward the face
+    for (const s of ['l', 'r']) { const h = hands[s]; h.mode = 'grip'; h.D = up.clone(); h.thumb = fwd.clone().negate().add(up); }
+  }
+  for (const s of ['l', 'r']) {
+    const h = hands[s];
+    if (h.mode === 'relax') {
+      if (h.G.y < 0.14) h.mode = 'flat'; // hand on the floor
+      else h.G.add(clearance(h.G, h.G, 0.04, caps, fwd));
+    }
   }
 
-  const p = raw.props || {};
-  const holding = !!(p.pairDumbbells || p.gobletDumbbell || p.barbell || p.kettlebell || p.pullUpBar || p.dipBars || p.cableRig || p.medBall);
-  setGrip('l', holding ? 1 : 0.15); setGrip('r', holding ? 1 : 0.15); // relaxed hands otherwise
+  // 4. Arms: IK to the wrist that puts the handle (or palm) at G, then turn the hand to match.
+  for (const s of ['l', 'r']) {
+    const h = hands[s], S = h.S, [up_, lo] = LIMBS[s].arm;
+    const oF = J['wrist' + S].clone().sub(J['elbow' + S]).normalize();
+    let W;
+    if (h.mode === 'grip' || h.mode === 'cup') W = h.G.clone().sub(gripOff[s] || oF.clone().multiplyScalar(GRIP_ALONG));
+    else if (h.mode === 'flat') W = V3(h.G.x, Math.max(h.G.y, 0.035), h.G.z);
+    else W = h.G.clone();
+    const pole = oldPole('arm' + s, J['shoulder' + S], J['elbow' + S], J['wrist' + S], fwd.clone().negate().addScaledVector(up, -0.5));
+    const { mid, end } = ik(h.sh, W, LEN.ua, LEN.fa, pole);
+    setLimb(up_, lo, h.sh, mid, end);
+    const F = end.clone().sub(mid).normalize();
+    let a, n;
+    if (h.mode === 'grip') {
+      a = perp(F, h.D); if (a.lengthSq() < 1e-4) a = perp(fwd, h.D); a.normalize();
+      let k = h.D.clone().normalize();
+      if (k.clone().multiplyScalar(HAND[s].thumbSign).dot(h.thumb) < 0) k.negate(); // thumb the right way
+      n = new THREE.Vector3().crossVectors(k, a);
+    } else if (h.mode === 'cup') {
+      const c = held.kind === 'goblet' ? held.c.clone().addScaledVector(held.ax, 0.03) : held.c;
+      n = c.clone().sub(end).normalize();
+      a = perp(F, n); if (a.lengthSq() < 1e-4) a = perp(up, n); a.normalize();
+    } else if (h.mode === 'flat') {
+      n = V3(0, -1, 0);
+      a = perp(F, n); if (a.lengthSq() < 0.09) a = perp(fwd, n).lengthSq() > 1e-4 ? perp(fwd, n) : perp(headward, n); a.normalize();
+    }
+    if (a) orientHand(s, a, n);
+    else { B['hand_' + s].quaternion.copy(HAND[s].restLocal); B['hand_' + s].updateMatrixWorld(true); }
+    setFingers(s, h.mode);
+    const wr = wpos(B['hand_' + s]);
+    if (h.mode === 'grip' || h.mode === 'cup') {
+      const along = h.mode === 'grip' ? GRIP_ALONG : 0.07, out = h.mode === 'grip' ? GRIP_OUT : 0.02;
+      h.Gact = wr.clone().addScaledVector(a, along).addScaledVector(n, out);
+      gripOff[s] = h.Gact.clone().sub(wr);
+      h.k = new THREE.Vector3().crossVectors(a, n);
+      h.F = F;
+    } else h.Gact = wr;
+  }
+
   lastJ = J;
   model.updateMatrixWorld(true);
-  applyProps(raw.props, J);
+  placeProps(p, hands, held, fwd, up, P);
 
   ghost.clear();
   if ($('ghost').checked) for (const v of Object.values(J)) { const d = new THREE.Mesh(dotGeo, dotMat); d.position.copy(v); ghost.add(d); }
 }
 
+function placeProps(p, hands, held, fwd, up, P) {
+  Object.values(PROPS).forEach((o) => { o.visible = false; });
+  rods.forEach((m) => { m.visible = false; }); rodsUsed = 0;
+  const gl = hands.l.Gact, gr = hands.r.Gact, mid = gl.clone().add(gr).multiplyScalar(0.5), ax = gr.clone().sub(gl);
+  const axn = ax.clone().normalize();
+  if (p.barbell) {
+    const half = Math.max(p.barbell.halfWidth * scale, ax.length() / 2 + 0.24);
+    const bar = PROPS.bar; bar.visible = true;
+    placeAlong(bar, mid.clone().addScaledVector(axn, -half), mid.clone().addScaledVector(axn, half));
+    bar.children[0].scale.y = 2 * half;
+    bar.getObjectByName('plate-1').position.y = -half * 0.82; bar.getObjectByName('plate1').position.y = half * 0.82;
+    if (Q.get('plates') === '0') { bar.getObjectByName('plate-1').visible = bar.getObjectByName('plate1').visible = false; }
+  }
+  if (p.pullUpBar) { // through the grips, uprights to the floor
+    const w = Math.max(0.6, ax.length() / 2 + 0.2);
+    const a = mid.clone().addScaledVector(axn, -w), b = mid.clone().addScaledVector(axn, w);
+    rod(a, b, 0.016, steel);
+    for (const e of [a, b]) rod(V3(e.x, 0, e.z), e.clone().addScaledVector(Y, 0.03), 0.028, iron);
+  }
+  if (p.dipBars) { // one bar under each hand, running forward
+    const along = perp(fwd, Y).normalize();
+    for (const g of [gl, gr]) {
+      const L = 0.38;
+      rod(g.clone().addScaledVector(along, -L), g.clone().addScaledVector(along, L), 0.018, steel);
+      const post = g.clone().addScaledVector(along, -L * 0.85);
+      rod(V3(post.x, 0, post.z), post, 0.026, iron);
+    }
+  }
+  if (p.cableRig) { // column in front of the lifter, an arm out to the pulley, cable to the handle(s)
+    const a = P(p.cableRig.anchor);
+    const top = Math.max(a.y + 0.06, 1.9 * scale), cz = Math.max(a.z, lastJ.pelvis.z + 0.5 * scale);
+    rod(V3(a.x, 0, cz), V3(a.x, top, cz), 0.032, iron);
+    rod(V3(a.x, top, cz), V3(a.x, top, a.z), 0.024, iron);
+    if (top - a.y > 0.02) rod(V3(a.x, top, a.z), a, 0.006, steel);
+    if (p.cableRig && hands.l.mode === 'grip' && Math.abs(hands.l.D.dot(axn)) > 0.9) { // lat bar
+      const w = ax.length() / 2 + 0.12;
+      rod(mid.clone().addScaledVector(axn, -w), mid.clone().addScaledVector(axn, w), 0.013, steel);
+      rod(a, mid, 0.006, steel);
+    } else { rod(a, gl, 0.006, steel); rod(a, gr, 0.006, steel); }
+  }
+  if (p.pairDumbbells) {
+    for (const [obj, h] of [[PROPS.dbL, hands.l], [PROPS.dbR, hands.r]]) {
+      placeAlong(obj, h.Gact.clone().addScaledVector(h.k, -0.1), h.Gact.clone().addScaledVector(h.k, 0.1));
+      obj.visible = true;
+    }
+  }
+  if (held && held.kind === 'goblet') {
+    const g = PROPS.goblet; g.visible = true;
+    const topHead = mid.clone().addScaledVector(held.ax, 0.03);
+    const c = topHead.clone().addScaledVector(held.ax, -(DB.handle + DB.headLen) / 2);
+    placeAlong(g, c.clone().addScaledVector(held.ax, -0.1), c.clone().addScaledVector(held.ax, 0.1));
+  }
+  if (held && held.kind === 'ball') { PROPS.medBall.position.copy(mid); PROPS.medBall.visible = true; }
+  if (p.kettlebell) {
+    const hs = [hands.l, hands.r].filter((h) => h.kb);
+    if (hs.length) {
+      const handle = hs.length === 2 ? mid : hs[0].Gact;
+      const F = hs.reduce((v, h) => v.add(h.F), V3()).normalize();
+      // hanging: the bell continues the line of the arms; pressed or racked: it rests on the back of the forearm
+      const down = F.y < 0.3 ? F.clone() : hs[0].F.clone().negate().addScaledVector(fwd, -1.2).normalize();
+      const kb = PROPS.kb; kb.visible = true;
+      kb.position.copy(handle);
+      kb.quaternion.setFromUnitVectors(V3(0, -1, 0), down);
+    }
+  }
+  if (p.bench) { // { x0, x1 (old X), top, w: half width }
+    const c = { x: (p.bench.x0 + p.bench.x1) / 2, y: p.bench.top - 0.04, z: 0 }, hx = (p.bench.x1 - p.bench.x0) / 2;
+    PROPS.bench.visible = true;
+    oldBox('top', c, hx, 0.04, p.bench.w);
+    oldBox('leg1', { x: p.bench.x0 + 0.08, y: (p.bench.top - 0.08) / 2, z: 0 }, 0.04, (p.bench.top - 0.08) / 2, p.bench.w * 0.85);
+    oldBox('leg2', { x: p.bench.x1 - 0.08, y: (p.bench.top - 0.08) / 2, z: 0 }, 0.04, (p.bench.top - 0.08) / 2, p.bench.w * 0.85);
+  }
+  if (p.flatBench) {
+    PROPS.bench.visible = true;
+    oldBox('top', { x: -0.22, y: 0.28, z: 0 }, 0.56, 0.04, 0.17);
+    oldBox('leg1', { x: -0.62, y: 0.14, z: 0 }, 0.04, 0.14, 0.14);
+    oldBox('leg2', { x: 0.22, y: 0.14, z: 0 }, 0.04, 0.14, 0.14);
+  }
+}
+
 function calibrate(poseId) {
   const r = buildPose(poseId, 0);
+  if (isNew(poseId)) { // already in the Human's metres
+    scale = 1;
+    offset.set(r.pelvis.z, 0, -r.pelvis.x);
+    controls.target.set(0, Math.max(0.35, r.pelvis.y * 0.85), 0);
+    return;
+  }
   const oldLeg = toT(r.hipL).distanceTo(toT(r.kneeL)) + toT(r.kneeL).distanceTo(toT(r.ankleL));
   scale = humanLeg / oldLeg;
   // centre the pelvis over the origin at the start of the rep; keep the old floor (y = 0) as the floor
@@ -336,6 +635,7 @@ function calibrate(poseId) {
   offset.set(-p.x, 0, -p.z);
   controls.target.set(0, Math.max(0.35, p.y * 0.85), 0);
 }
+function resetMemo() { Object.keys(memo).forEach((k) => delete memo[k]); gripOff.l = gripOff.r = null; }
 
 // ---- UI ----
 const ids = Object.keys(PB).sort();
@@ -346,19 +646,20 @@ $('pose').value = poseId;
 calibrate(poseId);
 let playing = !Q.has('t'), cycle = Q.has('t') ? Number(Q.get('t')) / 1000 : 0;
 $('t').value = String(Math.round(cycle * 1000));
-$('pose').addEventListener('change', () => { poseId = $('pose').value; Object.keys(lastBend).forEach((k) => delete lastBend[k]); calibrate(poseId); });
+$('pose').addEventListener('change', () => { poseId = $('pose').value; resetMemo(); calibrate(poseId); });
 $('play').addEventListener('click', () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; });
 $('play').textContent = playing ? 'Pause' : 'Play';
 $('t').addEventListener('input', () => { playing = false; $('play').textContent = 'Play'; cycle = Number($('t').value) / 1000; });
 $('info').textContent = `${ids.length} old poses · scale ${scale.toFixed(2)}`;
-window.__retarget = { applyPose, ids, B, REST, get poseId() { return poseId; }, get J() { return lastJ; } };
+window.__retarget = { applyPose, ids, B, REST, HAND, LEN, BODY, camera, controls, scene, renderer, setPlaying(on) { playing = on; }, get poseId() { return poseId; }, get J() { return lastJ; } };
 
-/* Camera framed on the old joints of a pose at repT, three-quarter view */
-function frameOn(id, repT) {
+/* Camera framed on the old joints of a pose at repT: three-quarter view, or from the side */
+function frameOn(id, repT, view) {
   const box = new THREE.Box3();
   for (const v of Object.values(buildPose(id, repT))) if (v && typeof v.x === 'number') box.expandByPoint(toT(v).multiplyScalar(scale).add(offset));
-  const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length();
-  camera.position.copy(c).add(new THREE.Vector3(1.0, 0.45, 1.25).normalize().multiplyScalar(size * 1.55 + 0.6));
+  const c = box.getCenter(V3()), size = box.getSize(V3()).length();
+  const dir = view === 'side' ? V3(1, 0.12, 0.05) : view === 'front' ? V3(0.08, 0.15, 1) : V3(1.0, 0.45, 1.25);
+  camera.position.copy(c).add(dir.normalize().multiplyScalar(size * 1.55 + 0.6));
   camera.lookAt(c);
   return c;
 }
@@ -367,33 +668,38 @@ function frameOn(id, repT) {
 if (Q.get('poster') === '1') {
   document.querySelector('.bar').style.display = 'none';
   ghost.visible = false;
-  applyPose(poseId, 0.5); applyPose(poseId, 1);
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) applyPose(poseId, t); // settle grips and bends along the rep
   frameOn(poseId, 1);
   renderer.render(scene, camera);
   document.body.dataset.ready = '1';
   throw new Error('poster done');
 }
 
-/* ?sheet=1: contact sheet of every old pose at its peak (repT = 1), framed on the old joints, so all
-   36 can be checked at a glance. */
+/* ?sheet=1: contact sheet, framed on the old joints. Default: every pose at its peak. &phases=1: start,
+   middle and peak of each pose in one row. &from=&count= a slice of the poses, &view=side|front. */
 if (Q.get('sheet') === '1') {
-  const COLS = 6, W = 300, H = 260, rows = Math.ceil(ids.length / COLS);
+  const phases = Q.get('phases') === '1' ? [0, 0.5, 1] : [1];
+  const from = Number(Q.get('from') || 0), list = Q.get('ids') ? Q.get('ids').split(',') : ids.slice(from, from + Number(Q.get('count') || ids.length));
+  const COLS = phases.length > 1 ? 3 : 6, W = phases.length > 1 ? 420 : 300, H = phases.length > 1 ? 380 : 260;
+  const cells = list.flatMap((id) => phases.map((t) => [id, t]));
+  const rows = Math.ceil(cells.length / COLS);
   const sheet = document.createElement('canvas');
   sheet.width = COLS * W; sheet.height = rows * H;
   const g = sheet.getContext('2d');
   g.fillStyle = '#080b12'; g.fillRect(0, 0, sheet.width, sheet.height);
   renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
   ghost.visible = false;
-  ids.forEach((id, i) => {
-    Object.keys(lastBend).forEach((k) => delete lastBend[k]);
+  cells.forEach(([id, t], i) => {
+    resetMemo();
     calibrate(id);
-    applyPose(id, 0.5); applyPose(id, 1); // settle bend directions, then the peak
-    frameOn(id, 1);
+    for (const tt of [0, 0.25, 0.5, 0.75, 1]) if (tt <= t) applyPose(id, tt); // walk the rep up to t
+    applyPose(id, t);
+    frameOn(id, t, Q.get('view'));
     renderer.render(scene, camera);
     const x = (i % COLS) * W, y = Math.floor(i / COLS) * H;
     g.drawImage(renderer.domElement, x, y, W, H);
     g.strokeStyle = '#242c3f'; g.strokeRect(x + 0.5, y + 0.5, W - 1, H - 1);
-    g.fillStyle = '#ffb24a'; g.font = '600 15px Segoe UI, sans-serif'; g.fillText(`${i + 1}. ${id}`, x + 8, y + 20);
+    g.fillStyle = '#ffb24a'; g.font = '600 15px Segoe UI, sans-serif'; g.fillText(`${id} · t=${t}${isNew(id) ? ' · new' : ''}`, x + 8, y + 20);
   });
   document.body.innerHTML = '';
   document.body.style.overflow = 'auto';
