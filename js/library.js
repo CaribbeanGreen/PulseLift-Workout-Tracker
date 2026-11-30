@@ -330,38 +330,40 @@ function libraryCardHtml(ex) {
 
               <div class="visual-stage">
                 <div class="stage-3d-column">
-                  <div class="canvas-3d-box" title="Hover any muscle to see its name · Drag to rotate 360°">
-                    <canvas
-                      id="canvas-lib-${ex.id}"
-                      class="exercise-3d-canvas"
-                      data-exercise-id="${ex.id}"
-                      data-library-viewer="true"
-                    ></canvas>
-                    <button
-                      class="expand-3d-btn"
-                      type="button"
-                      data-open-studio="${ex.id}"
-                      title="Open Full-Screen 360° 3D Studio & Rep Scrubber"
-                    >
-                      ⤢ 360° Studio
-                    </button>
-                    <button
-                      class="clinical-light-btn"
-                      type="button"
-                      data-toggle-light="canvas-lib-${ex.id}"
-                      title="Toggle Clinical White Ecorché / Dark Studio Background"
-                    >
-                      ☀️/🌙
-                    </button>
-                  </div>
+                  ${ex.guideId ? humanPosterHtml(ex.id, `data-open-studio="${ex.id}"`) : `
+                    <div class="canvas-3d-box" title="Hover any muscle to see its name · Drag to rotate 360°">
+                      <canvas
+                        id="canvas-lib-${ex.id}"
+                        class="exercise-3d-canvas"
+                        data-exercise-id="${ex.id}"
+                        data-library-viewer="true"
+                      ></canvas>
+                      <button
+                        class="expand-3d-btn"
+                        type="button"
+                        data-open-studio="${ex.id}"
+                        title="Open Full-Screen 360° 3D Studio & Rep Scrubber"
+                      >
+                        ⤢ 360° Studio
+                      </button>
+                      <button
+                        class="clinical-light-btn"
+                        type="button"
+                        data-toggle-light="canvas-lib-${ex.id}"
+                        title="Toggle Clinical White Ecorché / Dark Studio Background"
+                      >
+                        ☀️/🌙
+                      </button>
+                    </div>
 
-                  <div class="card-360-toolbar" role="group" aria-label="360° Camera Angles">
-                    <button type="button" class="mini-cam-btn active" data-cam-target="canvas-lib-${ex.id}" data-yaw="38" data-pitch="15">45°</button>
-                    <button type="button" class="mini-cam-btn" data-cam-target="canvas-lib-${ex.id}" data-yaw="0" data-pitch="10">Side</button>
-                    <button type="button" class="mini-cam-btn" data-cam-target="canvas-lib-${ex.id}" data-yaw="90" data-pitch="10">Front</button>
-                    <button type="button" class="mini-cam-btn" data-cam-target="canvas-lib-${ex.id}" data-yaw="270" data-pitch="10">Back</button>
-                    <button type="button" class="mini-cam-btn" data-spin-target="canvas-lib-${ex.id}">↻ 360°</button>
-                  </div>
+                    <div class="card-360-toolbar" role="group" aria-label="360° Camera Angles">
+                      <button type="button" class="mini-cam-btn active" data-cam-target="canvas-lib-${ex.id}" data-yaw="38" data-pitch="15">45°</button>
+                      <button type="button" class="mini-cam-btn" data-cam-target="canvas-lib-${ex.id}" data-yaw="0" data-pitch="10">Side</button>
+                      <button type="button" class="mini-cam-btn" data-cam-target="canvas-lib-${ex.id}" data-yaw="90" data-pitch="10">Front</button>
+                      <button type="button" class="mini-cam-btn" data-cam-target="canvas-lib-${ex.id}" data-yaw="270" data-pitch="10">Back</button>
+                      <button type="button" class="mini-cam-btn" data-spin-target="canvas-lib-${ex.id}">↻ 360°</button>
+                    </div>
+                  `}
                 </div>
 
                 <div class="cues-and-muscles">

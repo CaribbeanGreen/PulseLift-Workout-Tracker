@@ -211,34 +211,36 @@ function renderExerciseCards() {
 
           <div class="visual-stage">
             <div class="stage-3d-column">
-              <div class="canvas-3d-box" title="Drag left/right to rotate 360° around the 3D athlete">
-                <canvas id="${canvasId}" class="exercise-3d-canvas"></canvas>
-                <button
-                  type="button"
-                  class="clinical-light-btn"
-                  data-action="toggle-clinical-bg"
-                  data-exercise-id="${ex.id}"
-                  title="Switch between White Clinical Ecorché Studio and Dark Studio"
-                >
-                  ☀️/🌙
-                </button>
-                <button
-                  type="button"
-                  class="expand-3d-btn"
-                  data-action="open-3d-studio"
-                  data-exercise-id="${ex.id}"
-                  title="Open Full 360° 3D Studio Inspector"
-                >
-                  ⤢ 360° Studio
-                </button>
-              </div>
-              <div class="card-360-toolbar" role="group" aria-label="360° Camera Presets for ${ex.name}">
-                <button type="button" class="mini-cam-btn" data-action="card-cam" data-exercise-id="${ex.id}" data-yaw="48" data-pitch="18">45°</button>
-                <button type="button" class="mini-cam-btn" data-action="card-cam" data-exercise-id="${ex.id}" data-yaw="0" data-pitch="12">Side</button>
-                <button type="button" class="mini-cam-btn" data-action="card-cam" data-exercise-id="${ex.id}" data-yaw="90" data-pitch="12">Front</button>
-                <button type="button" class="mini-cam-btn" data-action="card-cam" data-exercise-id="${ex.id}" data-yaw="270" data-pitch="12">Back</button>
-                <button type="button" class="mini-cam-btn active" data-action="card-spin" data-exercise-id="${ex.id}" title="Toggle continuous 360° rotation">↻ 360°</button>
-              </div>
+              ${FORM_GUIDES[ex.id] ? humanPosterHtml(ex.id, `data-action="open-3d-studio" data-exercise-id="${ex.id}"`) : `
+                <div class="canvas-3d-box" title="Drag left/right to rotate 360° around the 3D athlete">
+                  <canvas id="${canvasId}" class="exercise-3d-canvas"></canvas>
+                  <button
+                    type="button"
+                    class="clinical-light-btn"
+                    data-action="toggle-clinical-bg"
+                    data-exercise-id="${ex.id}"
+                    title="Switch between White Clinical Ecorché Studio and Dark Studio"
+                  >
+                    ☀️/🌙
+                  </button>
+                  <button
+                    type="button"
+                    class="expand-3d-btn"
+                    data-action="open-3d-studio"
+                    data-exercise-id="${ex.id}"
+                    title="Open Full 360° 3D Studio Inspector"
+                  >
+                    ⤢ 360° Studio
+                  </button>
+                </div>
+                <div class="card-360-toolbar" role="group" aria-label="360° Camera Presets for ${ex.name}">
+                  <button type="button" class="mini-cam-btn" data-action="card-cam" data-exercise-id="${ex.id}" data-yaw="48" data-pitch="18">45°</button>
+                  <button type="button" class="mini-cam-btn" data-action="card-cam" data-exercise-id="${ex.id}" data-yaw="0" data-pitch="12">Side</button>
+                  <button type="button" class="mini-cam-btn" data-action="card-cam" data-exercise-id="${ex.id}" data-yaw="90" data-pitch="12">Front</button>
+                  <button type="button" class="mini-cam-btn" data-action="card-cam" data-exercise-id="${ex.id}" data-yaw="270" data-pitch="12">Back</button>
+                  <button type="button" class="mini-cam-btn active" data-action="card-spin" data-exercise-id="${ex.id}" title="Toggle continuous 360° rotation">↻ 360°</button>
+                </div>
+              `}
             </div>
 
             <div class="cues-and-muscles">
@@ -276,6 +278,7 @@ function renderExerciseCards() {
 
   if (window.PulseLift3D) {
     exercises.forEach((ex) => {
+      if (FORM_GUIDES[ex.id]) return; // poster card: the Human plays in the Studio instead
       const canvasId = `canvas3d-${ex.id}`;
       const cardEl = workoutContainer.querySelector(`[data-card-exercise="${ex.id}"]`);
       const spinBtn = cardEl ? cardEl.querySelector('[data-action="card-spin"]') : null;

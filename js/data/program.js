@@ -8,6 +8,21 @@ function formGuideLinkHtml(exId) {
   return `<a class="quick-rest-trigger form-guide-link" href="prototype/index.html?exercise=${g[0]}" title="Open the step-by-step 3D form guide: ${g[1]}">📘 Form guide</a>`;
 }
 
+/* Card stage for exercises with a form guide (rebuild step 6b): a still poster of the Human
+   (prototype/posters/<guide id>.webp) and a play button that opens the Human Studio. `actionAttrs`
+   are the attributes the page's click handler listens for. Returns '' when there is no guide. */
+function humanPosterHtml(exId, actionAttrs) {
+  const g = FORM_GUIDES[exId];
+  if (!g) return '';
+  return `
+    <div class="canvas-3d-box human-poster-box">
+      <img class="human-poster" src="prototype/posters/${g[0]}.webp" alt="${g[1]}: the 3D Human at the hardest point of the rep" loading="lazy" decoding="async" />
+      <button type="button" class="human-poster-play" ${actionAttrs} title="Play the step-by-step 3D form guide">
+        <span class="human-poster-play-icon" aria-hidden="true">▶</span> Play 3D form guide
+      </button>
+    </div>`;
+}
+
 const WORKOUT_PROGRAM = {
   dayA: {
     id: 'dayA',
