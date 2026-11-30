@@ -2539,7 +2539,7 @@
           accentColor = '#ff4810';
         } else {
           roleText = 'Click Muscle to Filter Library';
-          accentColor = '#2dd4bf';
+          accentColor = '#ffb24a';
         }
       } else if (actLevel >= 0.88) {
         roleText = 'Primary Target';
@@ -2613,7 +2613,7 @@
       if (this.clinicalLightMode) {
         gl.clearColor(0.93, 0.95, 0.97, 1.0);
       } else {
-        gl.clearColor(0.12, 0.145, 0.18, 1.0);
+        gl.clearColor(0.071, 0.09, 0.141, 1.0);
       }
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
@@ -3260,7 +3260,7 @@
       const deg = Math.round(((this.yaw % 360) + 360) % 360);
       ctx.save();
       ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-      ctx.strokeStyle = 'rgba(45, 212, 191, 0.38)';
+      ctx.strokeStyle = 'rgba(255, 178, 74, 0.38)';
       ctx.lineWidth = 1;
       const badgeW = Math.min(W - 14, 148);
       ctx.beginPath();
@@ -3268,7 +3268,7 @@
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#2dd4bf';
+      ctx.fillStyle = '#ffb24a';
       ctx.font = '700 8.5px "Inter", sans-serif';
       ctx.fillText(`${phaseName} · ${deg}°`, 11, H - 11);
       ctx.restore();

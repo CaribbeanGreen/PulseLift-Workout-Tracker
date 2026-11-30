@@ -44,7 +44,7 @@ function updateTimerUI() {
   if (timerRemainingSeconds <= 10 && timerRemainingSeconds > 0) {
     timerRingProgress.style.stroke = '#fb7185';
   } else {
-    timerRingProgress.style.stroke = '#2dd4bf';
+    timerRingProgress.style.stroke = '#ffb24a';
   }
 
   playIcon.classList.toggle('hidden', timerIsRunning);
