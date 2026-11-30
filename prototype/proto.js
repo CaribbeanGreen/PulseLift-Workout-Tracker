@@ -10,6 +10,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EXERCISES, MUSCLE_KEYS, MUSCLE_LABELS } from './exercises.js?v=5';
+// Three.js and the add-ons the Human needs are vendored in ../vendor (offline). The MMD add-ons for the
+// ZZZ characters (local only) are not, so they come from the CDN, same version.
+const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/';
 
 /* ---- Characters ----
    human      Quaternius "Universal Base Characters" - Superhero Male (CC0), stored in models/superhero-male.
@@ -95,7 +98,7 @@ async function initCharacters() {
 
 async function loadCharacter(profile) {
   if (profile.type === 'pmx') {
-    const { MMDLoader } = await import('three/addons/loaders/MMDLoader.js');
+    const { MMDLoader } = await import(`${THREE_CDN}loaders/MMDLoader.js`);
     const mesh = await new Promise((resolve, reject) => new MMDLoader().load(profile.url, resolve, undefined, reject));
     mesh.geometry.computeBoundingBox();
     const bb = mesh.geometry.boundingBox;
@@ -1029,7 +1032,7 @@ async function setupPhysics(mesh) {
   const data = mesh.geometry.userData.MMD;
   if (!data || !data.rigidBodies || !data.rigidBodies.length) return;
   await loadAmmo();
-  const { MMDPhysics } = await import('three/addons/animation/MMDPhysics.js');
+  const { MMDPhysics } = await import(`${THREE_CDN}animation/MMDPhysics.js`);
 
   let bodies = data.rigidBodies, joints = data.constraints || [];
   if (rig.height < SMALL_CHARACTER_HEIGHT) {

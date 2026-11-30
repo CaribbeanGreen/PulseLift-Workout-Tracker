@@ -2,7 +2,7 @@
 // Run the local server first (python server.py 8766), then: node tools/capture-posters.mjs prototype/posters <temp chrome profile dir> [http://localhost:8766/]
 // Add new guide ids to IDS. Needs Chrome at the path below and internet (Three.js loads from a CDN).
 import { spawn } from 'node:child_process';
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
 const [, , OUT, PROFILE, BASE = 'http://localhost:8766/'] = process.argv;
@@ -70,4 +70,6 @@ for (const id of poseIds) {
   sizes['pose-' + id] = `${Math.round(Buffer.from(shot.data, 'base64').length / 1024)} KB`;
 }
 console.log(sizes);
+// List of posters for sw.js to precache (offline cards)
+writeFileSync(path.join(OUT, 'index.json'), JSON.stringify(readdirSync(OUT).filter((f) => f.endsWith('.webp')).sort(), null, 0) + '\n');
 ws.close(); chrome.kill();

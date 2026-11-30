@@ -12,8 +12,8 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        "three": "../vendor/three-0.170.0/build/three.module.min.js",
+        "three/addons/": "../vendor/three-0.170.0/examples/jsm/"
       }
     }
   </script>
@@ -144,7 +144,7 @@
   </main>
 
   <script src="../js/data/form-guides.js?v=1"></script>
-  <script type="module" src="proto.js?v=28"></script>
+  <script type="module" src="proto.js?v=29"></script>
   <script>
     // If the 3D script never starts (server stopped, or no internet for the 3D library), say so instead of spinning forever.
     setTimeout(function () {

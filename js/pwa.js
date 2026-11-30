@@ -15,17 +15,8 @@ if ('serviceWorker' in navigator) {
   });
 
   window.addEventListener('load', () => {
-    // Purge any stale v1-v6 caches so updated 3D models always load fresh
-    if ('caches' in window) {
-      caches.keys().then((keys) => {
-        keys.forEach((k) => {
-          if (k !== 'pulselift-workout-v10') {
-            caches.delete(k);
-          }
-        });
-      });
-    }
-
+    // Old caches are removed by sw.js when a new version activates. (This used to delete every cache
+    // except 'pulselift-workout-v10' on each load, which wiped the current offline copy.)
     navigator.serviceWorker
       .register('./sw.js?v=10', { updateViaCache: 'none' })
       .then((reg) => {
