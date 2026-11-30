@@ -1,19 +1,20 @@
 # Handoff: rebuild the workout tracker first
 
-Written 30 November 2026, last updated 30 November 2026 after step 2.
+Written 30 November 2026, last updated 30 November 2026 after step 3.
 
 ## Next action
 
-**Start step 3** (merge the guide's exercise data model into `js/data/library-data.js`). Steps 1 and 2 are done. The step 2 commit is in the clone; check `git status -sb` there to see whether it has been pushed.
+**Start step 4** (one design for the whole site, phone-first). Steps 1–3 are done, committed and pushed. Commits and pushes to `feature/human-model` happen without asking the user.
 
-## App file map (after step 2)
+## App file map (after step 3)
 
 `script.js` no longer exists. The app code lives in `js/` as **classic scripts sharing one global scope**, loaded by `index.html` in this order (the order matters; `sw.js` lists the same files):
 
 | File | Holds |
 |---|---|
-| `js/data/program.js` | `FORM_GUIDES`, `WORKOUT_PROGRAM` (Day A/B), `getResolvedExerciseData` |
-| `js/data/library-data.js` | `MUSCLE_FRIENDLY_LABELS`, `EXERCISE_LIBRARY_SECTIONS`, `makeEx`, `EXERCISE_LIBRARY_DATA` (165) |
+| `js/data/form-guides.js` | **Single source of coaching text**: `FORM_GUIDE_CONTENT` (8 guides: summary, rx, muscles, 4 phases with cue and breath, demonstrated mistake, other mistakes, callouts), `FORM_GUIDE_LINKS` (exercise id → guide id), `FORM_GUIDES`, `getFormGuide(exId)`. Also loaded by `prototype/index.html` and `prototype/library.html` |
+| `js/data/program.js` | `WORKOUT_PROGRAM` (Day A/B), `formGuideLinkHtml`, `getResolvedExerciseData` |
+| `js/data/library-data.js` | `MUSCLE_FRIENDLY_LABELS`, `EXERCISE_LIBRARY_SECTIONS`, `makeEx`, `EXERCISE_LIBRARY_DATA` (165). Entries with a guide carry `guideId` and a non-enumerable `guide` (never saved to backups) |
 | `js/storage.js` | Storage keys, `appState`, `workoutHistory`, all four backup layers, export/import, snapshots |
 | `js/sound.js` | Web Audio chimes |
 | `js/ui.js` | Shared DOM refs (tracker and page views), `showToast`, `escapeHtml` |
@@ -54,7 +55,7 @@ Steps follow REPORT.md sections 2.6 and 3.4–3.6. Do them in order and check ea
 
 1. **[DONE 30 Nov, `05a0edd`] Sync and safeguard.** `.gitignore` already covered `zzz/`. The snapshot's `source/` folder and the history screenshots stay local on purpose (personal data). Add `prototype/models/zzz/` and `prototype/models/zzz/_zips/` to `.gitignore` in the clone *first*, then copy the 17 November work across and commit it on `feature/human-model`.
 2. **[DONE 30 Nov] Split `script.js`** into the 14 files above. It was split mechanically by a parser script: statements are unchanged, function declarations moved between files, and load-time statements kept their original order (only the library data moved earlier). A checker found no new load-order risks, and it did flag a deliberately broken order. Tested on a separate port (8766, so separate browser storage) with a copy of the backup: no console errors, history restored from disk (2 workouts), and set tick → timer, Day B, library search (32/165 for "squat"), history page, drawer, backfill, tutorial and the 360° Studio all work. Old and new versions gave identical results on the same checks. Real data was backed up first to `backups/pre-split-2026-11-30.json`. Not checked: phone width, and the real 8765 origin. Original brief: split into modules: storage/backup, tracker, plan builder, library data, timer, history. Make no behaviour changes in this step, and confirm the backup still merges all four sources (localStorage, IndexedDB, `window.name`, `server.py` disk). Treat workout history as sacred: back up `workout-backup.json` before any test run.
-3. **Move exercise data** (the 165 `makeEx(...)` entries) into a data file. *Half done by step 2: they are now in `js/data/library-data.js`.* Merge the guide's `prototype/exercises.js` data model into it so one exercise entry carries both the tracker fields and the form-guide fields.
+3. **[DONE 30 Nov] Merge exercise data.** The guide's text moved out of `prototype/exercises.js` into `js/data/form-guides.js`. `exercises.js` now keeps only motion (`MOTION`: placement, `timing: downFirst|upFirst`, torso/arm/leg poses) and merges the text in, so its exports are unchanged. A script checked that `EXERCISES` and `FORM_GUIDES` came out identical. Tested on port 8766: tracker 9/9 guide links, library 9 links, guide library 8 cards, squat guide page renders with the Human, and the mistake banner works; no errors except the expected `zzz/manifest.json` 404 in the clone. **Adding a guide now means:** text in `form-guides.js` (plus a `FORM_GUIDE_LINKS` entry), motion in `prototype/exercises.js` `MOTION`, and the id in `EXERCISE_ORDER`. Original brief: merge the guide's `prototype/exercises.js` data model into it so one exercise entry carries both the tracker fields and the form-guide fields.
 4. **One design for the whole site.** Use the guide's dark studio look for the tracker, plan builder, library and history. Make it phone-first, and fix the sideways overflow (problem 2: the page lays out 974 px wide on a 390 px screen).
 5. **Library paging** (problem 3): load exercises in pages or by filter, not all 165 at once.
 6. **Swap the 3D viewer.** Replace `anatomical3d.js` cards and the 360° Studio with the Three.js Human from the prototype. Show one live viewer at a time, with still images on cards. Reuse the old pose builders through the two-bone IK.

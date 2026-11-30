@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { EXERCISES, MUSCLE_KEYS, MUSCLE_LABELS } from './exercises.js?v=4';
+import { EXERCISES, MUSCLE_KEYS, MUSCLE_LABELS } from './exercises.js?v=5';
 
 /* ---- Characters ----
    human      Quaternius "Universal Base Characters" - Superhero Male (CC0), stored in models/superhero-male.

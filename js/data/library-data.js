@@ -933,3 +933,12 @@ const EXERCISE_LIBRARY_DATA = [
     'Contract abs and lats to pull the wheel back under your shoulders.'
   ])
 ];
+
+/* Link library entries to their form guide (js/data/form-guides.js). `guide` is non-enumerable,
+   so it is never copied into saved state or backups. */
+for (const ex of EXERCISE_LIBRARY_DATA) {
+  const guideId = FORM_GUIDE_LINKS[ex.id];
+  if (!guideId) continue;
+  ex.guideId = guideId;
+  Object.defineProperty(ex, 'guide', { value: FORM_GUIDE_CONTENT[guideId], enumerable: false });
+}

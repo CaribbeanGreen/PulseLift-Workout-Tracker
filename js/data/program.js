@@ -1,18 +1,7 @@
 /* ==========================================================================
    2-Day Full-Body Workout Program Data (with 3D Muscle Keys)
    ========================================================================== */
-/* Exercises that have a full 3D form guide (prototype/), keyed by this app's exercise ids. */
-const FORM_GUIDES = {
-  'goblet-squats': ['db-squat', 'Dumbbell Squat'],
-  'floor-press': ['db-bench-press', 'Dumbbell Bench Press'],
-  'db-flat-bench': ['db-bench-press', 'Dumbbell Bench Press'],
-  'bent-over-rows': ['db-bent-over-row', 'Bent-Over Row'],
-  'rdls': ['db-romanian-deadlift', 'Romanian Deadlift'],
-  'overhead-press': ['db-overhead-press', 'Overhead Press'],
-  'reverse-lunges': ['db-reverse-lunge', 'Reverse Lunge'],
-  'db-lateral-raise': ['db-lateral-raise', 'Lateral Raise'],
-  'db-bicep-curl': ['db-biceps-curl', 'Biceps Curl']
-};
+/* FORM_GUIDES (exercise id -> form guide) now lives in js/data/form-guides.js. */
 function formGuideLinkHtml(exId) {
   const g = FORM_GUIDES[exId];
   if (!g) return '';
