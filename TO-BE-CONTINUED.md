@@ -1,5 +1,7 @@
 # To be continued — human-model update
 
+> **30 November 2026: priority changed.** Rebuild the tracker first; characters and the character selector come later. Start from `HANDOFF.md`. This file is now background on the prototype.
+
 Last updated: 16 November 2026. Branch: `feature/human-model` (not complete; do not merge into `main`).
 
 ## Done
@@ -20,6 +22,17 @@ Working and checked in the browser:
 - Correct form / common mistake toggle: elbows at 45° (green wedge) versus flared to 90° (red wedge and banner).
 - Camera presets, drag to rotate, callouts pinned to the body.
 - Phone width (375 px): no sideways overflow.
+
+First full version of the form-guide site (17 November 2026):
+
+- **Start page:** `prototype/library.html` lists the exercises with search and body-area filters; each card opens `prototype/index.html?exercise=<id>`.
+- **Eight exercises**, all defined as data plus small pose functions in `prototype/exercises.js`: dumbbell bench press, overhead press, lateral raise, bent-over row, biceps curl, squat, Romanian deadlift, reverse lunge. Each has four phases with cues, muscles, one demonstrated mistake and a list of others. Adding an exercise means adding one entry there.
+- **Engine generalised** (`proto.js`): `placement` is `bench` or `stand`; `pctx.pelvis()` and `pctx.spine()` move the torso; `EX.arm()` and `EX.leg()` return wrist and ankle targets for the two-bone IK. `upFirst` exercises (curl, row, raise, overhead press) run the same timing curve backwards through `EP()`. `twist` turns the palm up for curls.
+- **All 15 muscles** are drawn per pixel on the human model (`muscleAt` in the shader, order in `MUSCLE_KEYS`). `?debug=tpose` lights them all; `&m=quads,glutes` lights a subset.
+- Checked on the Human for every exercise and on Claret for the squat (MMD pelvis is the `センター` bone).
+- **Tracker and guide linked (17 November 2026).** The user pointed out the guide did not include the old main features (exercise tracker, weekly plan). Those still live in the root app, untouched. Now: the tracker nav has a "Form Guide" entry; tracker and library cards show a "Form guide" link where one exists (`FORM_GUIDES` in `script.js` maps old ids to guide ids); the guide pages have a shared nav (Tracker, Weekly plan, Form guide, History) and a "Log this in the tracker" link. Still two separate designs: the tracker keeps the old look and the old shape-built 3D viewer.
+- **Joint safety rule (user feedback, 17 November 2026):** the user found the forms exaggerated and said a pushing arm or leg must never go fully straight. The rep value is now clamped so no style travels past an end position (`STYLE.low`..1 in `applyPose`), standing poses start with soft knees (`setupTorso` lowers the hips about 1%), and the textbook style's kicks are reduced. Measured over a full rep in all four styles on all eight exercises: elbows and knees never get straighter than about 20° of bend. Keep this rule for every new exercise.
+- Not done: more exercises (the old library has 165), floor exercises such as push-ups and planks (needs a face-down placement), linking the tracker to the guide, trainer review of the text.
 
 Character setting (added 16 November 2026):
 
@@ -74,6 +87,10 @@ Known limits:
 - Muscle glow: per-vertex weights computed once in the rest pose (`computeMuscleWeights`), blended in the shader through `onBeforeCompile`.
 - `?debug=tpose` shows the standing rest pose with all muscles lit, for tuning muscle regions.
 - The existing pose builders in `anatomical3d.js` return joint positions per rep fraction and can feed the same IK.
+
+## Pitfall: the tracker's service worker
+
+`sw.js` (scope `/`) used to cache every request and, when the server was unreachable, serve the oldest cached copy that matched while ignoring the query string. That served a stale, broken `proto.js` to the guide pages and left them stuck on "Loading 3D model". Fixed on 17 November 2026: `sw.js` now skips anything under `/prototype/` and its cache name was bumped to v20. The preview server started by Claude stops when its turn ends; run the server yourself (below) when testing.
 
 ## Running locally
 

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Dumbbell Bench Press — PulseLift form guide (prototype)</title>
-  <link rel="stylesheet" href="proto.css?v=7" />
+  <link rel="stylesheet" href="proto.css?v=10" />
   <script type="importmap">
     {
       "imports": {
@@ -16,15 +16,20 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="../" title="Back to the current PulseLift app">
+    <a class="brand" href="library.html" title="All exercises">
       <span class="brand-mark" aria-hidden="true"></span>
       <span class="brand-name">PulseLift</span>
     </a>
     <nav class="crumbs" aria-label="Breadcrumb">
-      <span>Exercises</span><span class="sep">/</span><span>Chest</span><span class="sep">/</span>
-      <span class="here">Dumbbell Bench Press</span>
+      <a href="library.html">Exercises</a><span class="sep">/</span><span id="crumbGroup">Chest</span><span class="sep">/</span>
+      <span class="here" id="crumbName">Dumbbell Bench Press</span>
     </nav>
-    <span class="pill pill-proto">Prototype</span>
+    <nav class="site-nav" aria-label="Site">
+      <a href="../#tracker">Tracker</a>
+      <a href="../#planner">Weekly plan</a>
+      <a href="library.html" class="on">Form guide</a>
+      <a href="../#history">History</a>
+    </nav>
   </header>
 
   <main class="layout">
@@ -48,7 +53,7 @@
 
         <div id="mistakeBanner" class="mistake-banner hidden" role="status">
           <span class="x" aria-hidden="true">✕</span>
-          <span><strong>Elbows flared to 90°.</strong> The upper arms line up with the shoulders, which loads the shoulder joint instead of the chest.</span>
+          <span><strong id="bannerLabel"></strong><span id="bannerText"></span></span>
         </div>
 
         <div class="stage-bottom">
@@ -88,9 +93,10 @@
 
     <aside class="panel" aria-label="Exercise details">
       <div class="title-block">
-        <p class="eyebrow">Chest · Compound · Beginner</p>
-        <h1>Dumbbell Bench Press</h1>
-        <p class="rx">3 sets × 8–12 reps · rest 60–90 s</p>
+        <p class="eyebrow" id="exEyebrow">Chest · Compound · Beginner</p>
+        <h1 id="exTitle">Dumbbell Bench Press</h1>
+        <p class="rx" id="exRx">3 sets × 8–12 reps · rest 60–90 s</p>
+        <a class="log-link" href="../#tracker">Log this in the tracker →</a>
       </div>
 
       <section class="card setting-card">
@@ -108,11 +114,7 @@
 
       <section class="card">
         <h2>Muscles worked</h2>
-        <div id="muscleChips" class="chips">
-          <button type="button" class="chip primary" data-muscle="pecs"><i></i>Pectorals<small>Primary</small></button>
-          <button type="button" class="chip" data-muscle="frontDelts"><i></i>Front delts<small>Secondary</small></button>
-          <button type="button" class="chip" data-muscle="triceps"><i></i>Triceps<small>Secondary</small></button>
-        </div>
+        <div id="muscleChips" class="chips"></div>
         <p class="fine">Hover or tap a muscle to show it on its own.</p>
       </section>
 
@@ -127,12 +129,8 @@
 
       <section class="card">
         <h2>Common mistakes</h2>
-        <ul class="mistakes">
-          <li><button id="showMistakeBtn" type="button" class="link">Elbows flared to 90°</button> — keep them about 45° from your sides.</li>
-          <li>Wrists bent back — keep knuckles pointing at the ceiling.</li>
-          <li>Hips lifting off the bench to push the weight up.</li>
-          <li>Bouncing out of the bottom instead of pausing.</li>
-          <li>Feet in the air or shuffling — plant them flat.</li>
+        <ul class="mistakes" id="mistakeList">
+          <li><button id="showMistakeBtn" type="button" class="link"></button><span id="mistakeFix"></span></li>
         </ul>
       </section>
 
@@ -140,6 +138,16 @@
     </aside>
   </main>
 
-  <script type="module" src="proto.js?v=19"></script>
+  <script type="module" src="proto.js?v=27"></script>
+  <script>
+    // If the 3D script never starts (server stopped, or no internet for the 3D library), say so instead of spinning forever.
+    setTimeout(function () {
+      if (window.__protoBooted) return;
+      var l = document.getElementById('loader');
+      if (!l || l.classList.contains('hidden')) return;
+      l.classList.add('error');
+      document.getElementById('loaderText').textContent = 'The 3D view did not start. Check that the local server is still running (python server.py 8765) and that you are online, then reload.';
+    }, 9000);
+  </script>
 </body>
 </html>

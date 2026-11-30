@@ -9,12 +9,18 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EXERCISES, MUSCLE_KEYS, MUSCLE_LABELS } from './exercises.js?v=4';
 
 /* ---- Characters ----
    human      Quaternius "Universal Base Characters" - Superhero Male (CC0), stored in models/superhero-male.
    mannequin  "X Bot" from the Three.js examples.
    More characters (MMD .pmx files) are listed in models/zzz/manifest.json, which is local-only. */
+window.__protoBooted = true;
 const QUERY = new URLSearchParams(location.search);
+const EX_ID = EXERCISES[QUERY.get('exercise')] ? QUERY.get('exercise') : 'db-bench-press';
+const EX = EXERCISES[EX_ID];
+/** Rep position as the timing code sees it: exercises that lift first run the same curve backwards. */
+const EP = (p) => (EX.upFirst ? 1 - p : p);
 const CHARACTERS = {
   human: {
     name: 'Human (default)', type: 'gltf', url: 'models/superhero-male/Superhero_Male_FullBody.gltf',
@@ -118,16 +124,7 @@ const X_AXIS = V(1, 0, 0), Y_AXIS = V(0, 1, 0), Z_AXIS = V(0, 0, 1);
 /* ------------------------------------------------------------------ */
 /* Exercise content                                                    */
 /* ------------------------------------------------------------------ */
-const PHASES = [
-  { id: 'setup', name: 'Set up', from: 0.0, to: 0.12, tempo: 'hold', breath: 'Breathe in and brace', out: false,
-    cue: 'Lie with your head, upper back and hips on the bench and both feet flat on the floor. Pull your shoulder blades back and down. Hold the dumbbells over your shoulders with a slight bend in the elbows.' },
-  { id: 'lower', name: 'Lower', from: 0.12, to: 0.55, tempo: '2 s', breath: 'Breathe in', out: false,
-    cue: 'Lower the dumbbells slowly, taking about two seconds. Keep your elbows about 45° out from your sides and your forearms upright.' },
-  { id: 'bottom', name: 'Bottom', from: 0.55, to: 0.66, tempo: 'pause', breath: 'Hold', out: false,
-    cue: 'Stop when the dumbbells are level with your chest, or as low as your shoulders stay comfortable. Wrists stay stacked over elbows. Do not bounce.' },
-  { id: 'press', name: 'Press', from: 0.66, to: 1.0, tempo: '1 s', breath: 'Breathe out', out: true,
-    cue: 'Press up and slightly inward until your arms are nearly straight. Keep your shoulder blades pinned to the bench and stop just short of locking the elbows.' }
-];
+const PHASES = EX.phases;
 const CYCLE_SECONDS = 5.0;
 const LIFT_TOP_AT = 0.92; // press reaches the top here, then holds to the end of the cycle
 
@@ -147,8 +144,9 @@ function effortAt(p) {
   return clamp(e, 0, 1);
 }
 
-const MUSCLES = ['pecs', 'frontDelts', 'triceps'];
-const BASE_ACT = { pecs: 1.0, frontDelts: 0.62, triceps: 0.62 };
+const MUSCLES = MUSCLE_KEYS;
+const BASE_ACT = Object.fromEntries(MUSCLE_KEYS.map((k) => [k, EX.muscles.primary.includes(k) ? 1 : EX.muscles.secondary.includes(k) ? 0.6 : 0]));
+if (DEBUG_TPOSE) for (const k of MUSCLE_KEYS) BASE_ACT[k] = QUERY.get('m') ? (QUERY.get('m').split(',').includes(k) ? 1 : 0) : 1; // rest-pose view: light every muscle, or ?m=a,b
 
 /* ------------------------------------------------------------------ */
 /* App state                                                           */
@@ -190,7 +188,7 @@ controls.enablePan = false;
 controls.minDistance = 1.4;
 controls.maxDistance = 6.5;
 controls.maxPolarAngle = Math.PI * 0.495;
-const CAM_TARGET = V(0, 0.58, 0.08);
+const CAM_TARGET = EX.placement === 'bench' ? V(0, 0.58, 0.08) : V(0, 1.0, 0);
 controls.target.copy(CAM_TARGET);
 
 const hemiLight = new THREE.HemisphereLight(0xbfd0ff, 0x10131c, 0.55);
@@ -226,11 +224,12 @@ const rimWarm = new THREE.DirectionalLight(0xff7a52, 0.55); rimWarm.position.set
 /* Mannequin material with muscle glow                                 */
 /* ------------------------------------------------------------------ */
 const glowUniforms = {
-  uAct: { value: V(1, 0.6, 0.6) },          // pecs, front delts, triceps
+  uAct: { value: MUSCLE_KEYS.map(() => 0) }, // one brightness per muscle, in MUSCLE_KEYS order
   uRim: { value: new THREE.Color(0x4f86ff) },
   uSh: { value: V(0.19, 1.45, 0) },         // left shoulder joint in the rest pose (right side is mirrored)
   uEl: { value: V(0.47, 1.45, 0) },         // left elbow joint in the rest pose
   uHipY: { value: 1.0 },
+  uWr: { value: V(0.72, 1.45, 0) }, uHipJ: { value: V(0.1, 0.97, 0) }, uKnee: { value: V(0.1, 0.54, 0) }, uAnk: { value: V(0.1, 0.09, 0) },
   uShorts: { value: 1 }
 };
 
@@ -256,12 +255,16 @@ function makeBodyMaterial(opts) {
         ${MUSCLE_DEFINES}
         varying vec3 vBind;
         varying vec3 vBindN;
-        uniform vec3 uAct;
+        uniform float uAct[15];
         uniform vec3 uRim;
         uniform vec3 uSh;
         uniform vec3 uEl;
         uniform float uHipY;
         uniform float uShorts;
+        uniform vec3 uWr;
+        uniform vec3 uHipJ;
+        uniform vec3 uKnee;
+        uniform vec3 uAnk;
         vec3 heatColor(float t) {
           vec3 c1 = vec3(0.55, 0.05, 0.03);
           vec3 c2 = vec3(0.95, 0.17, 0.05);
@@ -290,7 +293,7 @@ function makeBodyMaterial(opts) {
           vec3 c = uSh + vec3(DELT_OUT, DELT_UP, DELT_FWD);
           float d = length((q - c) * vec3(1.0, 1.1, 1.0)) / DELT_R;
           float m = 1.0 - smoothstep(0.88, 1.0, d);
-          m *= smoothstep(-0.05, 0.25, n.z);
+          m *= smoothstep(-0.05, 0.25, n.z) * (1.0 - smoothstep(0.55, 0.85, n.y));
           return vec2(m, 0.5 + 0.5 * sin((q.z - q.y * 0.6) * 300.0));
         }
         vec2 triMuscle(vec3 q, vec3 n) {
@@ -302,25 +305,88 @@ function makeBodyMaterial(opts) {
           m *= 1.0 - step(0.12, r);
           float ang = atan(q.y - (uSh.y + e.y * t), q.z - (uSh.z + e.z * t));
           return vec2(m, 0.5 + 0.5 * sin(ang * 22.0));
+        }
+        float bandF(float t, float a, float b, float f) { return smoothstep(a, a + f, t) * (1.0 - smoothstep(b - f, b, t)); }
+        // A muscle running along a limb from A to B: between t0 and t1 of its length, on the side facing 'face'.
+        vec2 limbMuscle(vec3 q, vec3 n, vec3 A, vec3 B, float t0, float t1, float rad, vec3 face, float faceMin) {
+          vec3 e = B - A;
+          float t = dot(q - A, e) / dot(e, e);
+          vec3 c = A + e * t;
+          vec3 dq = q - c;
+          float m = bandF(t, t0, t1, 0.07) * (1.0 - step(rad, length(dq)));
+          m *= smoothstep(faceMin, faceMin + 0.25, dot(n, normalize(face)));
+          vec3 u1 = normalize(cross(e, vec3(0.31, 0.27, 0.91)));
+          vec3 u2 = cross(normalize(e), u1);
+          return vec2(m, 0.5 + 0.5 * sin(atan(dot(dq, u1), dot(dq, u2)) * 22.0));
+        }
+        vec2 sideDeltMuscle(vec3 q, vec3 n) {
+          float dd = length(q - (uSh + vec3(0.04, 0.012, 0.0))) / 0.082;
+          return vec2((1.0 - smoothstep(0.88, 1.0, dd)) * smoothstep(0.3, 0.65, n.y), 0.5 + 0.5 * sin(q.z * 300.0));
+        }
+        vec2 rearDeltMuscle(vec3 q, vec3 n) {
+          float dd = length(q - (uSh + vec3(0.03, 0.0, -0.045))) / 0.08;
+          float m = (1.0 - smoothstep(0.88, 1.0, dd)) * smoothstep(0.05, 0.3, -n.z) * (1.0 - smoothstep(0.55, 0.85, n.y));
+          return vec2(m, 0.5 + 0.5 * sin((q.z + q.y * 0.6) * 300.0));
+        }
+        vec2 coreMuscle(vec3 q, vec3 n) {
+          float top = uSh.y - 0.205, bot = uHipY + 0.005;
+          float m = bandF(q.y, bot, top, 0.02) * (1.0 - smoothstep(uSh.x * 0.50, uSh.x * 0.58, q.x)) * smoothstep(0.3, 0.55, n.z);
+          float rows = abs(sin((q.y - bot) / (top - bot) * 3.14159 * 4.0));
+          return vec2(m, mix(0.25, 1.0, smoothstep(0.1, 0.3, rows)) * mix(0.4, 1.0, smoothstep(0.004, 0.014, q.x)));
+        }
+        vec2 gluteMuscle(vec3 q, vec3 n) {
+          float m = bandF(q.y, uHipY - 0.125, uHipY + 0.10, 0.02) * (1.0 - smoothstep(0.20, 0.23, q.x)) * smoothstep(0.1, 0.4, -n.z);
+          return vec2(m, 0.5 + 0.5 * sin((q.y + q.x * 0.7) * 250.0));
+        }
+        vec2 latMuscle(vec3 q, vec3 n) {
+          float m = bandF(q.y, uSh.y - 0.37, uSh.y - 0.085, 0.03) * smoothstep(0.03, 0.05, q.x);
+          m *= (1.0 - smoothstep(uSh.x * 0.93, uSh.x * 1.0, q.x)) * smoothstep(0.0, 0.3, -n.z);
+          return vec2(m, 0.5 + 0.5 * sin((q.y - q.x * 1.2) * 240.0));
+        }
+        vec2 upperBackMuscle(vec3 q, vec3 n) {
+          float m = bandF(q.y, uSh.y - 0.14, uSh.y + 0.11, 0.02) * (1.0 - smoothstep(uSh.x * 0.78, uSh.x * 0.9, q.x));
+          m *= smoothstep(0.1, 0.4, -n.z + 0.6 * max(n.y, 0.0) * (1.0 - step(uSh.x * 0.55, q.x)) * step(q.z, uSh.z + 0.02));
+          return vec2(m, 0.5 + 0.5 * sin((q.y + q.x * 0.9) * 240.0));
+        }
+        vec2 lowerBackMuscle(vec3 q, vec3 n) {
+          float m = bandF(q.y, uHipY + 0.05, uSh.y - 0.34, 0.02) * (1.0 - smoothstep(0.075, 0.095, q.x)) * smoothstep(0.3, 0.55, -n.z);
+          return vec2(m, 0.5 + 0.5 * sin(q.y * 300.0));
+        }
+        vec2 muscleAt(int i, vec3 q, vec3 n) {
+          if (i == 0) return pecMuscle(q, n);
+          if (i == 1) return deltMuscle(q, n);
+          if (i == 2) return sideDeltMuscle(q, n);
+          if (i == 3) return rearDeltMuscle(q, n);
+          if (i == 4) return limbMuscle(q, n, uSh, uEl, 0.22, 0.93, 0.12, vec3(0.0, 0.15, 1.0), 0.1);
+          if (i == 5) return triMuscle(q, n);
+          if (i == 6) return limbMuscle(q, n, uEl, uWr, 0.02, 0.82, 0.10, vec3(0.0, 1.0, 0.0), -2.0);
+          if (i == 7) return coreMuscle(q, n);
+          if (i == 8) return limbMuscle(q, n, uHipJ, uKnee, 0.08, 0.94, 0.16, vec3(0.0, 0.0, 1.0), -0.05);
+          if (i == 9) return limbMuscle(q, n, uHipJ, uKnee, 0.22, 0.94, 0.16, vec3(0.0, 0.0, -1.0), 0.1);
+          if (i == 10) return gluteMuscle(q, n);
+          if (i == 11) return limbMuscle(q, n, uKnee, uAnk, 0.04, 0.62, 0.13, vec3(0.0, 0.0, -1.0), 0.0);
+          if (i == 12) return latMuscle(q, n);
+          if (i == 13) return upperBackMuscle(q, n);
+          return lowerBackMuscle(q, n);
         }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 q = vec3(abs(vBind.x), vBind.y, vBind.z);
         vec3 bn = normalize(vBindN);
-        vec2 mp = pecMuscle(q, bn);
-        vec2 md = deltMuscle(q, bn);
-        vec2 mt = triMuscle(q, bn);
-        float gp = mp.x * uAct.x;
-        float gd = md.x * uAct.y;
-        float gt = mt.x * uAct.z;
-        float glow = max(gp, max(gd, gt));
-        float fiber = (gp >= gd && gp >= gt) ? mp.y : (gd >= gt ? md.y : mt.y);
+        float glow = 0.0;
+        float fiber = 1.0;
+        for (int i = 0; i < 15; i++) {
+          if (uAct[i] < 0.004) continue;
+          vec2 mm = muscleAt(i, q, bn);
+          float g = mm.x * uAct[i];
+          if (g > glow) { glow = g; fiber = mm.y; }
+        }
         float inShorts = 1.0 - step(0.32, q.x);
         float shorts = uShorts * inShorts * smoothstep(uHipY - 0.335, uHipY - 0.325, vBind.y) * (1.0 - smoothstep(uHipY + 0.045, uHipY + 0.055, vBind.y));
         float band = uShorts * inShorts * smoothstep(uHipY + 0.012, uHipY + 0.018, vBind.y) * (1.0 - smoothstep(uHipY + 0.045, uHipY + 0.055, vBind.y));
-        glow *= 1.0 - shorts;
+        glow *= 1.0 - shorts * 0.35; // muscles under the shorts still show, dimmed
         vec3 heat = heatColor(clamp(glow * mix(0.62, 0.86, fiber), 0.0, 1.0));
         diffuseColor.rgb = mix(diffuseColor.rgb, heat, smoothstep(0.02, 0.30, glow));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.028, 0.030, 0.036), shorts);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.028, 0.030, 0.036), shorts * (1.0 - 0.72 * smoothstep(0.05, 0.35, glow)));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.075, 0.080, 0.092), band);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, 0.9, shorts);`)
@@ -393,7 +459,7 @@ const rig = { bones: {}, rest: {}, sides: {}, root: null, ready: false };
 const SIDES = [{ name: 'Left', s: 1 }, { name: 'Right', s: -1 }];
 const FINGERS = ['Index', 'Middle', 'Ring', 'Pinky'];
 
-const BONE_ALIAS = { Spine2: ['spine_03', '上半身2', '上半身'], Head: ['頭'] };
+const BONE_ALIAS = { Hips: ['pelvis', 'センター'], Spine: ['spine_01', '上半身'], Spine1: ['spine_02', '上半身2'], Spine2: ['spine_03', '上半身2', '上半身'], Head: ['頭'] };
 const LIMB_ALIAS = { Arm: 'upperarm', ForeArm: 'lowerarm', Hand: 'hand', UpLeg: 'thigh', Leg: 'calf', Foot: 'foot' };
 // MMD (.pmx) names. Legs prefer the "D" bones, which are the ones the skin is attached to.
 const MMD_LIMB = { Arm: ['腕'], ForeArm: ['ひじ'], Hand: ['手首'], UpLeg: ['足D', '足'], Leg: ['ひざD', 'ひざ'], Foot: ['足首D', '足首'] };
@@ -561,6 +627,7 @@ function setupRig(model, profile) {
   glowUniforms.uEl.value.set(Math.abs(J.LeftForeArm.x), J.LeftForeArm.y, J.LeftForeArm.z);
   glowUniforms.uHipY.value = (J.LeftUpLeg.y + J.RightUpLeg.y) / 2;
   glowUniforms.uShorts.value = profile.shorts ? 1 : 0;
+  for (const [u, j] of [['uWr', 'LeftHand'], ['uHipJ', 'LeftUpLeg'], ['uKnee', 'LeftLeg'], ['uAnk', 'LeftFoot']]) glowUniforms[u].value.set(Math.abs(J[j].x), J[j].y, J[j].z);
   for (const { mesh, P, N } of perMesh) {
     mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
     if (!profile.glow) { // keep the character's own materials
@@ -601,12 +668,16 @@ function setupRig(model, profile) {
 
   if (DEBUG_TPOSE) { rig.debug = true; rig.ready = true; return; }
 
-  /* ---- lay the body on the bench ---- */
-  root.rotation.x = -Math.PI / 2;                    // head toward −Z, feet toward +Z, face up
-  const shoulderY = (J.LeftArm.y + J.RightArm.y) / 2;
-  root.position.set(0, BENCH_TOP - backZ - 0.012, (shoulderY - ground) - 0.38);
+  /* ---- place the body: lying on the bench, or standing on the floor ---- */
+  if (EX.placement === 'bench') {
+    root.rotation.x = -Math.PI / 2;                    // head toward −Z, feet toward +Z, face up
+    const shoulderY = (J.LeftArm.y + J.RightArm.y) / 2;
+    root.position.set(0, BENCH_TOP - backZ - 0.012, (shoulderY - ground) - 0.38);
+    rig.zOfHeight = (y) => root.position.z - y; // world z of a point at standing height y
+  } else {
+    root.position.set(0, -ground, 0);
+  }
   root.updateMatrixWorld(true);
-  rig.zOfHeight = (y) => root.position.z - y; // world z of a point at standing height y
 
   const rootQ = root.quaternion.clone();
   const hingeArmL = V(0, -1, 0).applyQuaternion(rootQ), hingeArmR = V(0, 1, 0).applyQuaternion(rootQ);
@@ -621,7 +692,7 @@ function setupRig(model, profile) {
     side.hand = bone(name + 'Hand');
     side.handRestLocal = side.hand.quaternion.clone();
     side.foot = bone(name + 'Foot');
-    side.footFlatQ = new THREE.Quaternion().setFromAxisAngle(Y_AXIS, s * 14 * DEG).multiply(restT[name + 'Foot']);
+    side.footRestW = restT[name + 'Foot'].clone(); // sole flat on the floor, toes forward
     const handInv = restT[name + 'Hand'].clone().invert();
     side.palmNLocal = restT[name + 'PalmN'].clone().applyQuaternion(handInv);   // palm normal in hand space
     side.acrossLocal = V(0, 0, 1).applyQuaternion(handInv);   // across the palm (handle direction)
@@ -630,17 +701,22 @@ function setupRig(model, profile) {
     scene.add(side.dumbbell);
     side.shoulder = wp(side.arm.bone);
     side.hip = wp(side.thigh.bone);
+    side.restAnkle = wp(side.foot);
+    side.handTwistAxis = wp(side.hand).sub(wp(side.fore.bone)).normalize().applyQuaternion(wq(side.hand).invert());
     side.elbow = V(); side.wrist = V(); side.knee = V(); side.ankle = V();
     rig.sides[name] = side;
   }
   rig.ankleH = ankleH;
+  setupTorso();
   setupLive();
 
   /* ---- bench under the torso ---- */
-  const headTopZ = rig.zOfHeight(bbox.max.y) - 0.06;
-  const seatEndZ = rig.zOfHeight(J.Hips.y) + 0.19;
-  scene.add(buildBench(headTopZ, seatEndZ));
-  rig.benchZ0 = headTopZ; rig.benchZ1 = seatEndZ;
+  if (EX.placement === 'bench') {
+    const headTopZ = rig.zOfHeight(bbox.max.y) - 0.06;
+    const seatEndZ = rig.zOfHeight(J.Hips.y) + 0.19;
+    scene.add(buildBench(headTopZ, seatEndZ));
+    rig.benchZ0 = headTopZ; rig.benchZ1 = seatEndZ;
+  }
 
   rig.ready = true;
 }
@@ -673,18 +749,18 @@ function makeTrack(keys) {
 const inWin = (p, a, b) => (p >= a && p < b ? Math.sin(Math.PI * (p - a) / (b - a)) : 0);
 const STYLES = {
   steady: {
-    name: 'Steady (textbook)', tempo: 1, lag: 0.07, sway: 0, kick: 1,
+    name: 'Steady (textbook)', tempo: 1, lag: 0.04, sway: 0, kick: 0.4, low: 0,
     lift: makeTrack([[0, 1], [0.10, 1], [0.13, 1.015], [0.52, 0.02], [0.56, -0.025, 'out'], [0.62, 0], [0.655, -0.03, 'in'],
       [0.84, 1.0, 'out3'], [0.875, 1.035, 'out'], [0.93, 0.992], [1, 1]])
   },
   power: {
-    name: 'Powerhouse', tempo: 0.86, lag: 0.03, sway: 0, kick: 1.7,
+    name: 'Powerhouse', tempo: 0.86, lag: 0.03, sway: 0, kick: 1.1, low: -0.02,
     lift: makeTrack([[0, 1], [0.09, 1], [0.12, 1.03], [0.48, 0.0, 'in'], [0.53, -0.06, 'out'], [0.60, -0.01], [0.645, -0.07, 'in'],
       [0.77, 1.02, 'out3'], [0.81, 1.08, 'out'], [0.88, 0.975], [0.94, 1.01], [1, 1]]),
     face: (p, t) => { t.mouthSmile += 0.4 * (1 - live.strain); t.browAngry += live.strain * 0.5; t.browTroubled *= 0.4; }
   },
   clumsy: {
-    name: 'Clumsy', tempo: 1.06, lag: 0.17, sway: 1, kick: 2.4,
+    name: 'Clumsy', tempo: 1.06, lag: 0.17, sway: 1, kick: 1.6, low: -0.03,
     lift: makeTrack([[0, 1], [0.10, 1], [0.13, 1.02], [0.21, 0.78, 'out'], [0.27, 0.85], [0.50, 0.04, 'in'], [0.55, -0.08, 'out'],
       [0.63, 0.02], [0.66, -0.02], [0.75, 0.46, 'out'], [0.79, 0.37], [0.90, 1.0, 'out'], [0.935, 1.07, 'out'], [0.975, 0.965], [1, 1]]),
     face: (p, t) => {
@@ -807,6 +883,7 @@ function pickSweatAnchors(pm, head) {
   const mat = new THREE.MeshStandardMaterial({ color: 0xd8efff, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.82, emissive: 0x1c2a38 });
   const drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), mat, picks.length);
   drops.frustumCulled = false; drops.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  { const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < picks.length; i++) drops.setMatrixAt(i, z); } // hidden until they form
   scene.add(drops);
   return { head, picks, drops, r: 0.0052 * (H / 0.2), reach: 0.035 * (H / 0.2) };
 }
@@ -831,6 +908,7 @@ function setupLive() {
 
 let reliefS = 0;
 function updateLive(dt, p) {
+  p = EP(p);
   live.t += dt;
   const fatTarget = live.on ? (live.forceFat != null ? live.forceFat : (live.rep - 1) / (REPS_PER_SET - 1)) : 0;
   live.fat += (fatTarget - live.fat) * Math.min(1, dt * 1.5);
@@ -992,6 +1070,7 @@ async function setupPhysics(mesh) {
 
   // The bench, as a static box in model space.
   const A = window.Ammo;
+  if (EX.placement === 'bench') {
   rig.root.updateMatrixWorld(true);
   const inv = mesh.matrixWorld.clone().invert();
   const c1 = V(-BENCH_WIDTH / 2, BENCH_TOP - 0.3, rig.benchZ0).applyMatrix4(inv);
@@ -1004,6 +1083,7 @@ async function setupPhysics(mesh) {
   const bench = new A.btRigidBody(info);
   bench.setFriction(0.6);
   sim.world.addRigidBody(bench, 0xffff, 0xffff);
+  }
 
   // Let hair and cloth fall into place before the first frame is shown.
   applyPose(state.p);
@@ -1040,9 +1120,48 @@ function setPhysicsOn(on) {
 const _E = V(), _W = V(), _K = V(), _A = V(), _t1 = V(), _t2 = V(), _t3 = V(), _hq = new THREE.Quaternion();
 const UP = V(0, 1, 0), FEET = V(0, 0, 1);
 
+/* Pelvis and spine control for standing exercises. Offsets are in world metres and radians. */
+function setupTorso() {
+  const hips = boneOpt('Hips');
+  const chain = [];
+  for (const nm of ['Spine', 'Spine1', 'Spine2']) { const b = boneOpt(nm); if (b && !chain.includes(b) && b !== hips) chain.push(b); }
+  const T = rig.torso = {
+    hips,
+    chain: chain.map((b) => ({ b, restQ: b.quaternion.clone(), lat: X_AXIS.clone().applyQuaternion(wq(b).invert()).normalize() }))
+  };
+  if (hips) {
+    hips.parent.updateWorldMatrix(true, false);
+    const inv = hips.parent.matrixWorld.clone().invert(), p0 = wp(hips), a = p0.clone().applyMatrix4(inv);
+    const unit = (ax) => p0.clone().add(ax).applyMatrix4(inv).sub(a);
+    Object.assign(T, {
+      restPos: hips.position.clone(), restQ: hips.quaternion.clone(),
+      lat: X_AXIS.clone().applyQuaternion(wq(hips).invert()).normalize(), dx: unit(X_AXIS), dy: unit(Y_AXIS), dz: unit(Z_AXIS)
+    });
+    // Standing tall still means soft knees: lower the hips about 1% of leg length (roughly a 15° knee bend).
+    if (EX.placement !== 'bench') T.restPos.addScaledVector(T.dy, -0.011 * (rig.sides.Left.thigh.len + rig.sides.Left.shin.len));
+  }
+}
+const pctx = {
+  u: 1, flare: 0, knee: 0, thigh: 0.42, ankleH: 0.09, lerp, clamp, DEG, DB,
+  pelvis(dx, dy, dz, pitch) {
+    const T = rig.torso;
+    if (!T || !T.hips) return;
+    T.hips.position.copy(T.restPos).addScaledVector(T.dx, dx).addScaledVector(T.dy, dy).addScaledVector(T.dz, dz);
+    T.hips.quaternion.copy(T.restQ).multiply(_qa.setFromAxisAngle(T.lat, pitch));
+  },
+  spine(pitch) {
+    const T = rig.torso;
+    if (!T || !T.chain.length) return;
+    for (const sg of T.chain) sg.b.quaternion.copy(sg.restQ).multiply(_qa.setFromAxisAngle(sg.lat, pitch / T.chain.length));
+  }
+};
+const armArgs = { s: 1, S: null, L1: 0, L2: 0, u: 1, W: V(), pole: V() };
+const legArgs = { s: 1, H: null, A0: null, A: V(), pole: V(), yaw: 9, pitch: 0 };
+
 function applyPose(p) {
   if (!rig.ready || rig.debug) return;
-  const lift = live.on ? STYLE.lift(p) : liftAt(p);
+  // Clamped so no style can push a joint past its end position (no locked-out elbows or knees).
+  const lift = clamp(live.on ? STYLE.lift(EP(p)) : liftAt(EP(p)), STYLE.low || 0, 1);
   const flare = state.flare;
   const theta = lerp(45, 88, flare) * DEG;   // elbow angle out from the torso
   const drop = lerp(14, 6, flare) * DEG;     // how far the elbows sink below shoulder level
@@ -1061,33 +1180,38 @@ function applyPose(p) {
     L.spine.updateMatrixWorld(true);
   }
 
+  // Torso first (pelvis and spine); the limbs then reach from wherever the torso has put them.
+  const T = rig.torso;
+  pctx.u = lift; pctx.flare = flare; pctx.knee = live.on ? live.sp.knee : 0;
+  pctx.thigh = rig.sides.Left.thigh.len; pctx.ankleH = rig.ankleH;
+  if (T) {
+    if (T.hips) { T.hips.position.copy(T.restPos); T.hips.quaternion.copy(T.restQ); }
+    for (const sg of T.chain) sg.b.quaternion.copy(sg.restQ);
+    if (EX.torso) EX.torso(pctx);
+    (T.hips || rig.root).updateMatrixWorld(true);
+  }
+
   for (const { name, s } of SIDES) {
     const side = rig.sides[name];
     const L1 = side.arm.len, L2 = side.fore.len;
-    const S = wp(side.arm.bone, side.shoulder); // moves slightly with breathing
-    const lateral = _t1.set(s, 0, 0);
-    const pole = _t2.set(0, 0, 0).addScaledVector(lateral, Math.sin(theta)).addScaledVector(FEET, Math.cos(theta)); // theta is measured from the torso line
-
-    // Bottom: elbow out at `theta`, slightly below the shoulder, forearm upright.
-    const Wb = _t3.copy(S).addScaledVector(pole, L1 * Math.cos(drop)).addScaledVector(UP, -L1 * Math.sin(drop) + L2);
-    // Top: wrists over the shoulders, arms nearly straight.
-    const topX = Math.max(Math.abs(S.x) - 0.015, DB.handleHalf + DB.headLen + 0.03);
-    const Wt = V(s * topX, S.y + (L1 + L2) * 0.972, S.z);
+    const S = wp(side.arm.bone, side.shoulder);
     // When tired, one arm lags behind the other and both tremble under load.
     const lag = live.on ? STYLE.lag * (0.25 + 0.75 * live.fat) * Math.sin(Math.PI * clamp(lift, 0, 1)) * (s > 0 ? 1 : -0.4) : 0;
-    const k = clamp(lift - lag, -0.12, 1.12);
-    const Wtarget = V().lerpVectors(Wb, Wt, k);
+    const a = armArgs;
+    a.s = s; a.S = S; a.L1 = L1; a.L2 = L2; a.u = clamp(lift - lag, STYLE.low || 0, 1);
+    EX.arm(pctx, a);
+    const Wtarget = a.W;
     if (live.on && live.strain > 0.01) {
-      const a = 0.007 * live.strain * live.fat * (live.rep === REPS_PER_SET ? 1.6 : 1), ph = s > 0 ? 0 : 1.7;
-      Wtarget.x += a * Math.sin(live.t * 53 + ph);
-      Wtarget.y += a * 0.8 * Math.sin(live.t * 47 + ph * 2);
-      Wtarget.z += a * 0.6 * Math.sin(live.t * 41 + ph * 3);
+      const amp = 0.007 * live.strain * live.fat * (live.rep === REPS_PER_SET ? 1.6 : 1), ph = s > 0 ? 0 : 1.7;
+      Wtarget.x += amp * Math.sin(live.t * 53 + ph);
+      Wtarget.y += amp * 0.8 * Math.sin(live.t * 47 + ph * 2);
+      Wtarget.z += amp * 0.6 * Math.sin(live.t * 41 + ph * 3);
     }
     if (live.on) { // dumbbells wobble after each beat and drift together when the style is unsteady
       Wtarget.x += live.sp.sway - s * live.sp.db * 0.004;
       Wtarget.z += live.sp.db * 0.003;
     }
-    solveTwoBone(S, Wtarget, L1, L2, pole, _E, _W);
+    solveTwoBone(S, Wtarget, L1, L2, a.pole, _E, _W);
 
     const dirU = V().subVectors(_E, S).normalize();
     const dirF = V().subVectors(_W, _E).normalize();
@@ -1095,6 +1219,7 @@ function applyPose(p) {
     aimLimb(side.arm, dirU, hinge);
     aimLimb(side.fore, dirF, hinge);
     side.hand.quaternion.copy(side.handRestLocal);
+    if (EX.twist) side.hand.quaternion.multiply(_qa.setFromAxisAngle(side.handTwistAxis, -s * EX.twist * DEG)); // turn the palm up
     side.hand.updateMatrixWorld(true);
     side.elbow.copy(_E); side.wrist.copy(_W);
 
@@ -1108,18 +1233,21 @@ function applyPose(p) {
     side.dumbbell.quaternion.setFromUnitVectors(Y_AXIS, across);
     if (live.on) side.dumbbell.quaternion.premultiply(_qa.setFromAxisAngle(palmN, s * live.sp.db * 0.16));
 
-    // Legs: feet flat on the floor, knees up.
-    const H = side.hip;
-    _A.set(H.x + s * 0.11, rig.ankleH, H.z + 0.47);
-    const lpole = V(s * (0.22 + (live.on ? live.sp.knee * 0.45 : 0)), 1, 0.1); // knees flare on the leg drive
-    solveTwoBone(H, _A, side.thigh.len, side.shin.len, lpole, _K, _A);
+    // Legs.
+    const H = wp(side.thigh.bone, side.hip);
+    const l = legArgs;
+    l.s = s; l.H = H; l.A0 = side.restAnkle; l.yaw = 9; l.pitch = 0;
+    EX.leg(pctx, l);
+    solveTwoBone(H, l.A, side.thigh.len, side.shin.len, l.pole, _K, _A);
     const dirT = V().subVectors(_K, H).normalize();
     const dirS = V().subVectors(_A, _K).normalize();
     const lh = V().crossVectors(dirT, dirS);
     aimLimb(side.thigh, dirT, lh);
     aimLimb(side.shin, dirS, lh);
+    // Foot: flat on the floor, turned out by `yaw`, tipped onto the toes by `pitch`.
     side.foot.parent.getWorldQuaternion(_qb).invert();
-    side.foot.quaternion.copy(_qb).multiply(side.footFlatQ);
+    _qa.setFromAxisAngle(Y_AXIS, s * l.yaw * DEG).multiply(_hq.setFromAxisAngle(X_AXIS, l.pitch * DEG)).multiply(side.footRestW);
+    side.foot.quaternion.copy(_qb).multiply(_qa);
     side.foot.updateMatrixWorld(true);
     side.knee.copy(_K); side.ankle.copy(_A);
   }
@@ -1144,7 +1272,7 @@ let wedgeAngleDeg = 45;
 
 function updateWedge() {
   const side = rig.sides.Left;
-  if (!side) return;
+  if (!side || !EX.wedge) { wedge.visible = false; return; }
   const S = side.shoulder;
   const hx = side.elbow.x - S.x, hz = side.elbow.z - S.z;
   const hl = Math.hypot(hx, hz);
@@ -1214,31 +1342,35 @@ function updateCallouts() {
   }
 }
 function setupCallouts() {
-  const L = rig.sides.Left, R = rig.sides.Right;
-  const elbow = addCallout('elbow', 'Elbows about 45°', () => L.elbow);
-  const wrist = addCallout('wrist', 'Wrists over elbows', () => R.wrist, { left: true });
-  addCallout('feet', 'Feet flat on the floor', () => L.ankle);
-  const sp = V();
-  addCallout('back', 'Shoulder blades back and down', () => wp(bone('Spine2'), sp).setY(BENCH_TOP + 0.02).setX(-0.14), { left: true });
-  rig.calloutElbow = elbow; rig.calloutWrist = wrist;
+  const sp = V(), sp2 = V(), sp3 = V();
+  const anchor = (key) => {
+    if (key === 'benchBack') return () => wp(bone('Spine2'), sp).setY(BENCH_TOP + 0.02).setX(-0.14);
+    if (key === 'chest') return () => wp(bone('Spine2'), sp2);
+    if (key === 'hips') return () => wp(rig.torso.hips || bone('Spine2'), sp3);
+    const [sd, part] = key.split('.');
+    const side = sd === 'L' ? rig.sides.Left : rig.sides.Right;
+    return () => side[part];
+  };
+  for (const cdef of EX.callouts) {
+    const co = addCallout(cdef.id, cdef.text, anchor(cdef.at), { left: !!cdef.left });
+    if (cdef.id === EX.mistake.callout) rig.calloutBad = co;
+  }
 }
 function refreshCalloutText() {
-  if (!rig.calloutElbow) return;
+  const co = rig.calloutBad;
+  if (!co) return;
   const bad = state.flare > 0.5;
-  const t = bad ? 'Elbows flared 90°' : 'Elbows about 45°';
-  if (rig.calloutElbow.txt.textContent !== t) rig.calloutElbow.txt.textContent = t;
-  rig.calloutElbow.el.classList.toggle('bad', bad);
+  const t = bad ? EX.mistake.badText : co.text;
+  if (co.txt.textContent !== t) co.txt.textContent = t;
+  co.el.classList.toggle('bad', bad);
 }
 
 /* ------------------------------------------------------------------ */
 /* Camera presets                                                      */
 /* ------------------------------------------------------------------ */
-const CAMS = {
-  threeq: V(2.1, 1.2, 2.05),
-  side: V(2.75, 0.3, 0.0),
-  front: V(0.0, 0.8, 3.0),
-  top: V(0.0, 3.1, 0.3)
-};
+const CAMS = EX.placement === 'bench'
+  ? { threeq: V(2.1, 1.2, 2.05), side: V(2.75, 0.3, 0.0), front: V(0.0, 0.8, 3.0), top: V(0.0, 3.1, 0.3) }
+  : { threeq: V(2.1, 0.35, 2.8), side: V(3.65, 0.1, 0.0), front: V(0.0, 0.15, 3.75), top: V(0.0, 3.9, 0.8) };
 function camPosFor(key2) {
   const aspect = camera.aspect || 1;
   const k = Math.max(1, 1.25 / aspect); // pull back on narrow (portrait) stages
@@ -1288,8 +1420,7 @@ function buildPhaseUi() {
 function jumpToPhase(i) {
   const ph = PHASES[i];
   // Land on the most informative moment of the phase and hold there.
-  const at = { setup: 0.04, lower: 0.34, bottom: 0.6, press: 0.8 }[ph.id];
-  state.p = at; setPlaying(false); syncUi(true);
+  state.p = ph.at; setPlaying(false); syncUi(true);
 }
 function setPlaying(on) {
   state.playing = on;
@@ -1320,10 +1451,39 @@ function syncUi(force = false) {
   const repLabel = live.on ? `Rep ${live.rep} / ${REPS_PER_SET}` : '';
   if (ui.rep.textContent !== repLabel) { ui.rep.textContent = repLabel; ui.rep.classList.remove('pop'); void ui.rep.offsetWidth; ui.rep.classList.add('pop'); }
   // Breathing dot: grows while breathing in (lowering), shrinks while breathing out (pressing).
-  ui.breath.style.setProperty('--lung', (0.7 + 0.75 * (1 - liftAt(state.p))).toFixed(2));
+  ui.breath.style.setProperty('--lung', (0.7 + 0.75 * (1 - liftAt(EP(state.p)))).toFixed(2));
+}
+
+/** Fill the page text (title, muscles, mistakes) from the chosen exercise. */
+function renderExerciseText() {
+  document.title = `${EX.name} — PulseLift form guide`;
+  $('exEyebrow').textContent = `${EX.group} · ${EX.mechanic} · ${EX.level}`;
+  $('exTitle').textContent = EX.name;
+  $('exRx').textContent = EX.rx;
+  $('crumbGroup').textContent = EX.group;
+  $('crumbName').textContent = EX.name;
+  canvas.setAttribute('aria-label', `Animated 3D figure performing the ${EX.name.toLowerCase()}`);
+  const chips = $('muscleChips');
+  chips.textContent = '';
+  for (const [kind, list] of [['Primary', EX.muscles.primary], ['Secondary', EX.muscles.secondary]]) {
+    for (const k of list) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip' + (kind === 'Primary' ? ' primary' : ''); b.dataset.muscle = k;
+      b.innerHTML = '<i></i><span></span><small></small>';
+      b.children[1].textContent = MUSCLE_LABELS[k]; b.children[2].textContent = kind;
+      chips.appendChild(b);
+    }
+  }
+  $('showMistakeBtn').textContent = EX.mistake.label;
+  $('mistakeFix').textContent = ' — ' + EX.mistake.fix;
+  $('bannerLabel').textContent = EX.mistake.label + '.';
+  $('bannerText').textContent = ' ' + EX.mistake.banner;
+  const ul = $('mistakeList');
+  for (const m of EX.mistakes) { const li = document.createElement('li'); li.textContent = m; ul.appendChild(li); }
 }
 
 function bindUi() {
+  renderExerciseText();
   buildPhaseUi();
   ui.playBtn.addEventListener('click', () => setPlaying(!state.playing));
   ui.speedBtn.addEventListener('click', () => {
@@ -1337,7 +1497,7 @@ function bindUi() {
 
   document.querySelectorAll('#formToggle button').forEach((b) => b.addEventListener('click', () => setForm(b.dataset.form)));
   $('showMistakeBtn').addEventListener('click', () => {
-    setForm('bad'); goCam('top'); state.p = 0.6; setPlaying(false); syncUi(true);
+    setForm('bad'); goCam(EX.mistake.cam || 'threeq'); state.p = PHASES[2].at; setPlaying(false); syncUi(true);
     stageEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   document.querySelectorAll('#camButtons button').forEach((b) => b.addEventListener('click', () => goCam(b.dataset.cam)));
@@ -1422,7 +1582,7 @@ function applyCineCamera() {
 }
 
 const clock = new THREE.Clock();
-const act = { pecs: 1, frontDelts: 0.6, triceps: 0.6 };
+const act = Object.fromEntries(MUSCLE_KEYS.map((k) => [k, BASE_ACT[k]]));
 
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.1);
@@ -1430,12 +1590,16 @@ function frame() {
     let rate = state.speed / CYCLE_SECONDS;
     if (live.on) { // tired reps grind; the last one nearly stalls halfway
       rate /= STYLE.tempo;
-      rate *= 1 - 0.5 * live.fat * pressBump(state.p);
-      if (live.rep === REPS_PER_SET && state.p > 0.74 && state.p < 0.8) rate *= 0.3;
+      const ep = EP(state.p);
+      rate *= 1 - 0.5 * live.fat * pressBump(ep);
+      if (live.rep === REPS_PER_SET && ep > 0.74 && ep < 0.8) rate *= 0.3;
     }
     if (live.hold > 0) { live.hold -= dt; rate = 0; } // brief freeze on the final lockout
     const np = state.p + dt * rate;
-    if (live.on && rig.ready && !rig.debug) for (const [bt, bn] of BEATS) if (state.p < bt && np >= bt) onBeat(bn);
+    if (live.on && rig.ready && !rig.debug) {
+      const e0 = EP(state.p), e1 = EP(Math.min(np, 0.99999)), lo = Math.min(e0, e1), hi = Math.max(e0, e1);
+      for (const [bt, bn] of BEATS) if (lo < bt && hi >= bt) onBeat(bn);
+    }
     if (np >= 1 && live.on) live.rep = (live.rep % REPS_PER_SET) + 1;
     state.p = np % 1;
   }
@@ -1452,12 +1616,12 @@ function frame() {
 
   // Muscle glow.
   const iso = state.isolate || state.pinned;
-  const effort = rig.debug ? 1 : effortAt(state.p);
+  const effort = rig.debug ? 1 : effortAt(EP(state.p));
   for (const m of MUSCLES) {
     const target = (iso && iso !== m ? 0 : (iso === m ? 1 : BASE_ACT[m])) * (rig.debug ? 1 : (0.55 + 0.45 * effort));
     act[m] += (target - act[m]) * Math.min(1, dt * 10);
   }
-  glowUniforms.uAct.value.set(act.pecs, act.frontDelts, act.triceps);
+  MUSCLE_KEYS.forEach((k, i) => { glowUniforms.uAct.value[i] = act[k]; });
 
   if (state.camTween) {
     const tw = state.camTween;
@@ -1525,7 +1689,7 @@ initCharacters().then(() => loadCharacter(PROFILE)).then(async (model) => {
     }
   }
   $('loader').classList.add('hidden');
-  window.__proto = { rig, state, scene, camera, controls, THREE, goCam, setForm, setPlaying, syncUi, characterId, CHARACTERS, live, cine, phys, setPhysicsAmount, springs, onBeat, STYLES, setStyle: (id) => { STYLE = pickStyle(id); return STYLE.name; } };
+  window.__proto = { rig, state, scene, camera, controls, THREE, goCam, setForm, setPlaying, syncUi, characterId, CHARACTERS, live, cine, phys, EX, EX_ID, applyPose, setPhysicsAmount, springs, onBeat, STYLES, setStyle: (id) => { STYLE = pickStyle(id); return STYLE.name; } };
   requestAnimationFrame(frame);
 }).catch((err) => {
   console.error(err);

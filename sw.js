@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pulselift-workout-v19';
+const CACHE_NAME = 'pulselift-workout-v20';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -58,6 +58,9 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const reqUrl = new URL(event.request.url);
+  // The form-guide pages are not part of the offline tracker. Leave them to the browser, so a stale
+  // cached copy can never be served in place of the current files.
+  if (reqUrl.pathname.includes('/prototype/')) return;
   if (
     reqUrl.pathname.includes('/api/backup') ||
     reqUrl.pathname.endsWith('workout-backup.json') ||

@@ -3665,3 +3665,8 @@ button {
     grid-template-columns: 1fr;
   }
 }
+
+/* Links from the tracker to the 3D form guide */
+a.page-nav-link { text-decoration: none; }
+a.form-guide-link { text-decoration: none; color: #ffb24a; background: rgba(255, 106, 43, 0.12); border-color: rgba(255, 106, 43, 0.4); }
+a.form-guide-link:hover { background: rgba(255, 106, 43, 0.22); }

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Exercise library — PulseLift form guide</title>
+  <link rel="stylesheet" href="proto.css?v=10" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="library.html">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">PulseLift</span>
+    </a>
+    <nav class="crumbs" aria-label="Breadcrumb"><span class="here">Exercises</span></nav>
+    <nav class="site-nav" aria-label="Site">
+      <a href="../#tracker">Tracker</a>
+      <a href="../#planner">Weekly plan</a>
+      <a href="library.html" class="on">Form guide</a>
+      <a href="../#history">History</a>
+    </nav>
+  </header>
+
+  <main class="lib">
+    <section class="lib-hero">
+      <p class="eyebrow">Form guide</p>
+      <h1>Learn each lift without watching a video</h1>
+      <p class="lib-lede">Every exercise has a 3D figure you can rotate and pause, the muscles it works, step-by-step cues, and the most common mistake shown side by side with the correct form.</p>
+      <div class="lib-tools">
+        <input id="search" class="lib-search" type="search" placeholder="Search exercises or muscles" aria-label="Search exercises" />
+        <div id="groups" class="chips" role="group" aria-label="Filter by body area"></div>
+      </div>
+    </section>
+
+    <section id="grid" class="lib-grid" aria-live="polite"></section>
+    <p id="empty" class="lib-empty hidden">No exercises match that search.</p>
+    <p class="disclaimer">The form notes follow standard coaching guidance but have not yet been reviewed by a qualified trainer.</p>
+  </main>
+
+  <script type="module">
+    import { EXERCISES, EXERCISE_ORDER, MUSCLE_LABELS } from './exercises.js?v=4';
+
+    const grid = document.getElementById('grid');
+    const groupsEl = document.getElementById('groups');
+    const search = document.getElementById('search');
+    const empty = document.getElementById('empty');
+    let group = 'All';
+
+    const groups = ['All', ...new Set(EXERCISE_ORDER.map((id) => EXERCISES[id].group))];
+    for (const g of groups) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip' + (g === 'All' ? ' on' : ''); b.textContent = g;
+      b.addEventListener('click', () => {
+        group = g;
+        groupsEl.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === b));
+        render();
+      });
+      groupsEl.appendChild(b);
+    }
+
+    function card(id, ex) {
+      const a = document.createElement('a');
+      a.className = 'lib-card'; a.href = 'index.html?exercise=' + encodeURIComponent(id);
+      const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+      const top = el('div', 'lib-card-top');
+      top.append(el('span', 'lib-group', ex.group), el('span', 'lib-level', ex.level));
+      const tags = el('div', 'lib-tags');
+      for (const m of ex.muscles.primary) tags.append(el('span', 'lib-tag primary', MUSCLE_LABELS[m]));
+      for (const m of ex.muscles.secondary.slice(0, 3)) tags.append(el('span', 'lib-tag', MUSCLE_LABELS[m]));
+      a.append(top, el('h2', null, ex.name), el('p', 'lib-sum', ex.summary), tags, el('p', 'lib-meta', `${ex.equipment} · ${ex.mechanic}`), el('span', 'lib-go', 'Open guide →'));
+      return a;
+    }
+
+    function render() {
+      const q = search.value.trim().toLowerCase();
+      grid.textContent = '';
+      let n = 0;
+      for (const id of EXERCISE_ORDER) {
+        const ex = EXERCISES[id];
+        if (group !== 'All' && ex.group !== group) continue;
+        const hay = [ex.name, ex.group, ex.equipment, ex.summary, ...ex.muscles.primary.map((m) => MUSCLE_LABELS[m]), ...ex.muscles.secondary.map((m) => MUSCLE_LABELS[m])].join(' ').toLowerCase();
+        if (q && !hay.includes(q)) continue;
+        grid.appendChild(card(id, ex));
+        n++;
+      }
+      empty.classList.toggle('hidden', n > 0);
+    }
+    search.addEventListener('input', render);
+    render();
+  </script>
+</body>
+</html>
