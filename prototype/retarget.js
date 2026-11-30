@@ -322,7 +322,7 @@ function oldBox(name, c, hx, hy, hz) { // old renderer's drawFlatBox(centre, hal
 
 // ---- movement-specific settings ----
 // Grip per movement for handles that run left-right: 'over' (thumbs toward each other) or 'under' (thumbs out).
-const GRIP = { 'db-bicep-curl': 'under', 'bw-chinup': 'under' };
+const GRIP = { 'db-bicep-curl': 'under', 'bw-chinup': 'under', 'bb-yates-row': 'under' };
 // Pose fixes on top of the builders (old space). cable-pulldown: the stick figure stands with its hands up
 // at a cable; it is drawn as a tall-kneeling pulldown (hips over knees, shins flat behind).
 const POSE_FIX = {

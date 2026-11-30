@@ -435,7 +435,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Row the barbell explosively into your lower sternum / upper abdomen.',
     'Control the eccentric descent to full arm extension while maintaining torso angle.'
   ]),
-  makeEx('barbell', 'BB-24', 'bb-yates-row', 'bb-bent-row', 'Barbell', 'Barbell Underhand Yates Row', '3 × 8–12 reps', 'Compound', 'Intermediate', ['lats', 'biceps'], ['upperBack', 'lowerBack', 'rearDelts'], [
+  makeEx('barbell', 'BB-24', 'bb-yates-row', 'bb-yates-row', 'Barbell', 'Barbell Underhand Yates Row', '3 × 8–12 reps', 'Compound', 'Intermediate', ['lats', 'biceps'], ['upperBack', 'lowerBack', 'rearDelts'], [
     'Take a shoulder-width supinated (underhand) grip and hinge to a ~60° torso angle.',
     'Pull the bar along your thighs into your lower waist, driving elbows straight back.',
     'Maximizes lower-lat and bicep recruitment.'
@@ -728,7 +728,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Keep hips locked extended and lower your torso forward as slowly as humanly possible.',
     'Catch yourself in a push-up at the bottom and pull back up with your hamstrings—proven to bulletproof knees.'
   ]),
-  makeEx('bodyweight', 'BW-20', 'bw-glute-bridge', 'hip-thrust', 'Bodyweight', 'Single-Leg Bodyweight Glute Bridge', '3 × 15 / leg', 'Isolation', 'Beginner', ['glutes'], ['hamstrings', 'core'], [
+  makeEx('bodyweight', 'BW-20', 'bw-glute-bridge', 'bw-glute-bridge', 'Bodyweight', 'Single-Leg Bodyweight Glute Bridge', '3 × 15 / leg', 'Isolation', 'Beginner', ['glutes'], ['hamstrings', 'core'], [
     'Lie on your back with one foot planted and the opposite knee hugged toward your chest.',
     'Drive through the planted heel to lift hips to full extension.',
     'Pause 2 seconds at the top to eliminate lumbar compensation.'

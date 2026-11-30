@@ -833,6 +833,34 @@
     return J;
   };
 
+  /* ---- Yates row: underhand grip, torso more upright (about 45 degrees), pull the bar to the lower stomach with
+     the elbows close. */
+  MOTION['bb-yates-row'] = (t, b) => {
+    const J = {};
+    const fr = stand(J, b, { stance: 0.15, toeOut: 8, shin: 7, knee: 30, trunk: 42, head: -14 });
+    const shC = mix(J.shoulderL, J.shoulderR, 0.5);
+    const hangP = v(shC.x + 0.05, shC.y - armReach(b), 0);
+    const rowP = add(shC, mul(fr.up, -0.33), mul(fr.fwd, b.chest + 0.04));   // lower stomach
+    const bar = mix(hangP, rowP, t);
+    for (const S of ['L', 'R']) armTo(J, S, add(bar, mul(fr.left, side(S) * (b.shW + 0.02))), add(mul(fr.fwd, -1), mul(fr.left, side(S) * 0.15)));
+    J.props.barbell = { center: bar, halfWidth: 0.8 };
+    return J;
+  };
+
+  /* ---- Single-leg glute bridge: on the back, one foot flat, the other leg held straight in line with the thigh;
+     drive the hips up through the planted heel until shoulders, hips and knee line up; keep the hips level. */
+  MOTION['bw-glute-bridge'] = (t, b) => {
+    const J = MOTION['bb-glute-bridge'](t, b);
+    const thighDir = norm(sub(J.kneeL, J.hipL));
+    const kneeUp = add(J.hipR, mul(norm(sub(add(J.hipL, mul(thighDir, b.th)), J.hipL)), b.th)); // right thigh parallel to the left
+    J.ankleR = add(kneeUp, mul(thighDir, b.sh * 0.97));
+    J.kneeR = add(mix(J.hipR, J.ankleR, 0.5), v(0, 0.12, 0));
+    J.toeR = add(J.ankleR, v(0.03, 0.14, 0));
+    for (const S of ['L', 'R']) armTo(J, S, add(J['shoulder' + S], v(0.32, -0.02, -side(S) * 0.12)), v(0, 1, 0)); // arms on the floor
+    J.props = { flatExerciseMat: true };
+    return J;
+  };
+
   window.PulseLiftMotion = {
     BODY,
     has: (id) => !!MOTION[id],
