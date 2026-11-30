@@ -79,8 +79,8 @@ Each step is a separate commit on `feature/human-model`.
 
 ## Open questions for the user
 
-- Launch scope: a core 30–40 exercises first, or all 165?
-- Should the rebuilt app replace the root files directly, or be built in a new folder and switched over at the end? Building in a new folder is safer, because the old tracker keeps working for daily logging.
+- Launch scope for step 7 (full written form guides with a mistake demo): a core 30–40 exercises first, or all 165? Today 9 exercises use the 8 full guides; the other 156 play their motion on the Human with the Studio panel (phases, muscles, cues). Either way, the first new guides would be the two routine exercises without one (`core-decompression`, `core-spinal-hang`), which need a floor placement (lying, kneeling) in the guide engine (`prototype/proto.js` only knows `stand` and `bench`).
+- ~~New folder or in place?~~ Settled in practice: the rebuild replaced the root files in place on `feature/human-model`; `main` still has the old tracker for daily logging until the branch is reviewed and merged.
 
 ## Running locally
 
