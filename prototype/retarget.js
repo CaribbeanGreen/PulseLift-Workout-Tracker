@@ -75,6 +75,21 @@ for (const name of [...Object.keys(CHILD), 'Head']) {
   const axis = CHILD[name] ? wpos(B[CHILD[name]]).sub(p).normalize() : new THREE.Vector3(0, 1, 0);
   REST[name] = { pos: p, quat: b.getWorldQuaternion(new THREE.Quaternion()), axis };
 }
+// Hand grip: curl the finger bones about their local bend axis when a prop is held.
+const FINGERS = ['index', 'middle', 'ring', 'pinky'];
+const GRIP_AXIS = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }[Q.get('gripAxis') || 'z'];
+const GRIP_SIGN = Number(Q.get('gripSign') || 1);
+const fingerRest = new Map();
+model.traverse((o) => { if (o.isBone && /^(index|middle|ring|pinky|thumb)_0[123]_[lr]$/.test(o.name)) fingerRest.set(o, o.quaternion.clone()); });
+function setGrip(side, amount) {
+  for (const [b, q] of fingerRest) {
+    if (!b.name.endsWith('_' + side)) continue;
+    const isThumb = b.name.startsWith('thumb');
+    const angle = GRIP_SIGN * amount * (isThumb ? 0.45 : b.name.includes('_01_') ? 1.05 : 1.25);
+    b.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(GRIP_AXIS, angle));
+  }
+}
+
 const humanLeg = wpos(B.thigh_l).distanceTo(wpos(B.calf_l)) + wpos(B.calf_l).distanceTo(wpos(B.foot_l));
 
 // Rest "side" for each bone. Torso: character left (+X). Limbs: the way the joint bends,
@@ -272,6 +287,9 @@ function applyPose(poseId, repT) {
     if (toe) setWorld('foot_' + s, toe.clone().sub(an), hipSide);
   }
 
+  const p = raw.props || {};
+  const holding = !!(p.pairDumbbells || p.gobletDumbbell || p.barbell || p.kettlebell || p.pullUpBar || p.dipBars || p.cableRig || p.medBall);
+  setGrip('l', holding ? 1 : 0.15); setGrip('r', holding ? 1 : 0.15); // relaxed hands otherwise
   model.updateMatrixWorld(true);
   applyProps(raw.props, J);
 
