@@ -218,14 +218,14 @@
 
     <!-- Exercise Cards Grid -->
     <section id="workoutContainer" class="exercise-grid" role="tabpanel" aria-live="polite">
-      <!-- Populated dynamically by script.js -->
+      <!-- Populated dynamically by the app scripts (js/) -->
     </section>
     </div>
 
     <!-- PAGE 2: Dedicated Plan Builder & Moderate Workout Coach Page -->
     <div id="plannerPageView" class="page-view hidden" aria-label="Day A and Day B Plan Rearranger and Moderate Workout Coach">
       <div id="moderateCoachWidget" class="plan-builder-page" aria-live="polite">
-        <!-- Populated dynamically by renderModerateCoachWidget() in script.js -->
+        <!-- Populated dynamically by renderModerateCoachWidget() -->
       </div>
     </div>
 
@@ -484,14 +484,14 @@
 
       <!-- 5 Equipment Sections Container (Dumbbell, Barbell, Kettlebell, Bodyweight, Other Equipment) -->
       <div id="librarySectionsContainer" class="library-sections-stack">
-        <!-- Populated dynamically by script.js -->
+        <!-- Populated dynamically by the app scripts (js/) -->
       </div>
     </div>
 
     <!-- PAGE 3: Workout History & Plan A / Plan B Schedule Analysis -->
     <div id="historyPageView" class="page-view hidden" aria-label="Workout History and Plan A/B Analysis">
       <div id="historyAnalysisPageContainer" class="history-analysis-page">
-        <!-- Populated dynamically by renderHistoryAnalysisPage() in script.js -->
+        <!-- Populated dynamically by renderHistoryAnalysisPage() -->
       </div>
     </div>
   </main>
@@ -651,7 +651,7 @@
         </button>
       </div>
       <div id="backfillModalContent" class="backfill-modal-body">
-        <!-- Populated dynamically by renderBackfillModalContent() in script.js -->
+        <!-- Populated dynamically by renderBackfillModalContent() -->
       </div>
     </div>
   </div>
@@ -732,6 +732,21 @@
   </aside>
 
   <script src="anatomical3d.js?v=19"></script>
-  <script src="script.js?v=20"></script>
+  <!-- App code, split from script.js. Classic scripts sharing one global scope:
+       the order matters, so keep data first and main.js last. -->
+  <script src="js/data/program.js?v=21"></script>
+  <script src="js/data/library-data.js?v=21"></script>
+  <script src="js/storage.js?v=21"></script>
+  <script src="js/sound.js?v=21"></script>
+  <script src="js/ui.js?v=21"></script>
+  <script src="js/planner.js?v=21"></script>
+  <script src="js/tracker.js?v=21"></script>
+  <script src="js/history.js?v=21"></script>
+  <script src="js/timer.js?v=21"></script>
+  <script src="js/pwa.js?v=21"></script>
+  <script src="js/tutorial.js?v=21"></script>
+  <script src="js/library.js?v=21"></script>
+  <script src="js/nav.js?v=21"></script>
+  <script src="js/main.js?v=21"></script>
 </body>
 </html>
