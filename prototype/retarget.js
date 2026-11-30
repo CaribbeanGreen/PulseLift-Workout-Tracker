@@ -254,7 +254,7 @@ function applyProps(props, J) {
   }
 }
 
-let scale = 1, offset = new THREE.Vector3();
+let scale = 1, offset = new THREE.Vector3(), lastJ = null;
 function applyPose(poseId, repT) {
   const raw = PB[poseId](repT);
   const J = {};
@@ -290,6 +290,7 @@ function applyPose(poseId, repT) {
   const p = raw.props || {};
   const holding = !!(p.pairDumbbells || p.gobletDumbbell || p.barbell || p.kettlebell || p.pullUpBar || p.dipBars || p.cableRig || p.medBall);
   setGrip('l', holding ? 1 : 0.15); setGrip('r', holding ? 1 : 0.15); // relaxed hands otherwise
+  lastJ = J;
   model.updateMatrixWorld(true);
   applyProps(raw.props, J);
 
@@ -321,7 +322,7 @@ $('play').addEventListener('click', () => { playing = !playing; $('play').textCo
 $('play').textContent = playing ? 'Pause' : 'Play';
 $('t').addEventListener('input', () => { playing = false; $('play').textContent = 'Play'; cycle = Number($('t').value) / 1000; });
 $('info').textContent = `${ids.length} old poses · scale ${scale.toFixed(2)}`;
-window.__retarget = { applyPose, ids, get poseId() { return poseId; } };
+window.__retarget = { applyPose, ids, B, REST, get poseId() { return poseId; }, get J() { return lastJ; } };
 
 /* Camera framed on the old joints of a pose at repT, three-quarter view */
 function frameOn(id, repT) {
