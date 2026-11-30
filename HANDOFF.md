@@ -8,7 +8,7 @@ Written 30 November 2026, last updated 30 November 2026 during step 6c (cards an
 1. Fix the last 3 skipped poses (`cable-pulldown` needs a seat or kneeling setup; `childs-pose-traction`; `anatomical-mannequin` is a display pose and can probably be dropped), then empty `HUMAN_RETARGET_SKIP`.
 2. Retire `anatomical3d.js` drawing: keep `POSE_BUILDERS` and `evaluateRepCycle` as data (perhaps move them to `js/data/poses.js`), and remove the old WebGL viewer, the old Studio modal and the card toolbar code.
 3. Replace the beta "360° Studio" for unguided exercises with a proper page like the guide (phases, muscles, cues).
-4. Unify the tracker and guide nav labels.
+4. ~~Unify the tracker and guide nav labels~~ **Done 30 Nov:** both guide pages use the tracker's five labels in the same order (2-Day Routine, Plan Builder & Coach, Exercise Library → `../#library`, History & Analysis, Form Guide). The retarget page also no longer requests the missing hair, eye and skin textures (same `setURLModifier` rule as `proto.js`).
 Then step 7 (exercise coverage) and step 8 (offline: vendor Three.js). Steps 1–5, 6a and 6b are done, committed and pushed. The user wants steps run back to back without asking, until usage reaches about 90%. Optional follow-ups to step 4 are listed under step 4 below. Commits and pushes to `feature/human-model` happen without asking the user.
 
 ## App file map (after step 3)

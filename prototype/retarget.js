@@ -44,7 +44,11 @@ addEventListener('resize', resize); resize();
 const toT = (p) => new THREE.Vector3(-p.z, p.y, p.x);
 
 // ---- load the Human ----
-const gltf = await new GLTFLoader().loadAsync('models/superhero-male/Superhero_Male_FullBody.gltf');
+// Only the normal map is stored with the model; skip the other textures (same rule as proto.js)
+const BLANK_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+const loadManager = new THREE.LoadingManager();
+loadManager.setURLModifier((url) => (/\.(png|jpe?g|webp)$/i.test(url) && !/_Normal\.png$/i.test(url) || /T_(Hair|Eye)/i.test(url) ? BLANK_PNG : url));
+const gltf = await new GLTFLoader(loadManager).loadAsync('models/superhero-male/Superhero_Male_FullBody.gltf');
 const model = gltf.scene;
 let body = null;
 model.traverse((o) => {
