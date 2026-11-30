@@ -4,7 +4,7 @@ Written 30 November 2026, last updated 30 November 2026 during step 6c (cards an
 
 ## Next action
 
-**Continue step 6c** (see step 6 below). Session of 30 Nov stopped at about 81% of the 5-hour limit with everything committed and pushed. Concretely, next:
+**Continue step 6c** (see step 6 below). Session of 30 Nov stopped at about 85% of the 5-hour limit (after also unifying the nav labels) with everything committed and pushed. Concretely, next:
 1. Fix the last 3 skipped poses (`cable-pulldown` needs a seat or kneeling setup; `childs-pose-traction`; `anatomical-mannequin` is a display pose and can probably be dropped), then empty `HUMAN_RETARGET_SKIP`.
 2. Retire `anatomical3d.js` drawing: keep `POSE_BUILDERS` and `evaluateRepCycle` as data (perhaps move them to `js/data/poses.js`), and remove the old WebGL viewer, the old Studio modal and the card toolbar code.
 3. Replace the beta "360° Studio" for unguided exercises with a proper page like the guide (phases, muscles, cues).
