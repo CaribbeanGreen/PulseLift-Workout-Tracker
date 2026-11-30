@@ -764,6 +764,75 @@
     return J;
   };
 
+  /* ---- Barbell floor glute bridge: lying on the floor, knees bent, feet flat about hip width, bar across the hip
+     crease; drive the hips up until shoulders, hips and knees line up, squeeze, lower to just off the floor. */
+  MOTION['bb-glute-bridge'] = (t, b) => {
+    const J = {};
+    const S0 = v(-0.46, 0.09, 0);                               // shoulder line on the floor
+    const Lt = shoulderLine(b), phi = lerp(4, 26, t);           // torso angle up from the floor
+    const P = add(S0, mul(v(Math.cos(phi * D), Math.sin(phi * D), 0), Lt));
+    torso(J, b, P, sub(S0, P), v(Math.sin(phi * D), Math.cos(phi * D), 0), { head: 20 });
+    const topP = add(S0, mul(v(Math.cos(26 * D), Math.sin(26 * D), 0), Lt));
+    const footX = topP.x + b.th * 0.78;
+    for (const S of ['L', 'R']) {
+      const s = side(S);
+      const ankle = feetFlat(J, b, S, footX, 0.15, 8);
+      J['knee' + S] = add(mix(J['hip' + S], ankle, 0.5), v(0.05, 0.15, -s * 0.02));
+      armTo(J, S, add(P, v(0, b.chest + 0.04, -s * 0.36)), v(-0.2, 0.4, -s * 0.8));
+    }
+    J.props = { flatExerciseMat: true, barbell: { center: add(P, v(0.02, b.chest + 0.04, 0)), halfWidth: 0.8 } };
+    return J;
+  };
+
+  /* ---- Single-leg dumbbell RDL: stand on one leg with a soft knee, hinge at the hip while the free leg reaches
+     straight back in line with the torso, hips square, dumbbells close to the standing leg; return to tall. */
+  MOTION['db-single-leg-rdl'] = (t, b) => {
+    const J = {};
+    const trunk = lerp(0, 78, t);
+    stand(J, b, { stance: 0.1, toeOut: 4, shin: lerp(0, 6, t), knee: lerp(18, 26, t), trunk, head: lerp(-2, -16, t) });
+    const back = v(-Math.sin(trunk * D), -Math.cos(trunk * D), 0);  // free leg continues the line of the torso
+    const legLen = (b.th + b.sh) * 0.97;
+    const ankle = add(J.hipR, mul(back, legLen));
+    J.ankleR = v(ankle.x, Math.max(ankle.y, b.ankleH + 0.04 * t), ankle.z);
+    J.kneeR = add(mix(J.hipR, J.ankleR, 0.5), mul(v(Math.cos(trunk * D), -Math.sin(trunk * D), 0), -0.12));
+    J.toeR = add(J.ankleR, mul(v(Math.cos(trunk * D) * 0.3, -1, 0), b.foot));
+    hangArms(J, b, 0.04, 0.03);
+    J.props.pairDumbbells = { leftCenter: J.wristL, rightCenter: J.wristR, axis: v(1, 0, 0) };
+    return J;
+  };
+
+  /* ---- Bench dip: hands on the bench edge just behind the hips, fingers forward, legs out with heels down;
+     lower by bending the elbows straight back to about 90 degrees, hips close to the bench, press up. */
+  MOTION['bw-bench-dip'] = (t, b) => {
+    const J = {};
+    const top = 0.46, handY = top + 0.03;
+    const shY = lerp(handY + (b.ua + b.fa) * REACH, handY + b.fa + 0.04, t);
+    const up = sag(4), shC = v(0.0, shY, 0);
+    const P = sub(shC, mul(up, shoulderLine(b)));
+    torso(J, b, P, up, sag(94), { head: -6 });
+    for (const S of ['L', 'R']) {
+      const s = side(S);
+      armTo(J, S, v(-0.07, handY, -s * (b.shW - 0.01)), v(-1, 0, -s * 0.15));
+      const ankle = v(0.6, b.ankleH, -s * 0.13);                  // within reach, so the hips stay up off the floor
+      J['ankle' + S] = ankle;
+      J['toe' + S] = add(ankle, v(0.05, 0.13, 0));             // heels down, toes up
+      J['knee' + S] = add(mix(J['hip' + S], ankle, 0.5), v(0, 0.12, 0));
+    }
+    J.props = { bench: { x0: -0.62, x1: -0.04, top, w: 0.2 } };
+    return J;
+  };
+
+  /* ---- Straight-arm cable pulldown: facing a high pulley, slight hip hinge, arms long with soft elbows; sweep the
+     bar down in an arc to the thighs using the lats, without bending the elbows more, then let it rise. */
+  MOTION['other-straight-arm-pulldown'] = (t, b) => {
+    const J = {};
+    const fr = stand(J, b, { stance: 0.15, toeOut: 6, shin: 4, knee: 24, trunk: 28, head: -10 });
+    for (const S of ['L', 'R']) arm(J, b, S, fr, { flex: lerp(150, 25, t), abd: 10, elbow: 22, grip: true });
+    const shC = mix(J.shoulderL, J.shoulderR, 0.5);
+    J.props.cableRig = { anchor: v(shC.x + 0.75, 2.15, 0), bar: true };
+    return J;
+  };
+
   window.PulseLiftMotion = {
     BODY,
     has: (id) => !!MOTION[id],

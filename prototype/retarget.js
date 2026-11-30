@@ -453,7 +453,7 @@ function applyPose(poseId, repT) {
   const other = (s) => hands[s === 'l' ? 'r' : 'l'];
   const caps = bodyCapsules();
   const headward = J.neck.clone().sub(J.pelvis).normalize();
-  const barLike = p.barbell || p.pullUpBar || (p.cableRig && poseId === 'cable-pulldown');
+  const barLike = p.barbell || p.pullUpBar || (p.cableRig && (poseId === 'cable-pulldown' || p.cableRig.bar));
   let held = null; // shared object: { a, b } segment centre line
   if (barLike) {
     const gl = hands.l.G, gr = hands.r.G, ax = gr.clone().sub(gl).normalize();

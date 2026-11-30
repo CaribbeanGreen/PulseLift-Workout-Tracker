@@ -276,7 +276,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Push knees wide in line with toes as you squat deep with a vertical torso.',
     'Squeeze glutes and inner thighs (adductors) on the way up.'
   ]),
-  makeEx('dumbbell', 'DB-38', 'db-single-leg-rdl', 'rdls', 'Dumbbell', 'Single-Leg Dumbbell RDL', '3 × 10 / leg', 'Compound', 'Intermediate', ['hamstrings', 'glutes'], ['lowerBack', 'core', 'forearms'], [
+  makeEx('dumbbell', 'DB-38', 'db-single-leg-rdl', 'db-single-leg-rdl', 'Dumbbell', 'Single-Leg Dumbbell RDL', '3 × 10 / leg', 'Compound', 'Intermediate', ['hamstrings', 'glutes'], ['lowerBack', 'core', 'forearms'], [
     'Balance on one leg with a soft knee bend and reach the back leg straight behind you like a seesaw.',
     'Keep hips square to the floor as the dumbbell travels down to mid-shin.',
     'Drive the standing hip forward to return to upright posture.'
@@ -395,7 +395,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Drive through heels to full hip extension with shins vertical at the top.',
     'Hold peak glute squeeze for 1–2 seconds with chin tucked.'
   ]),
-  makeEx('barbell', 'BB-16', 'bb-glute-bridge', 'hip-thrust', 'Barbell', 'Barbell Floor Glute Bridge', '3 × 10–12 reps', 'Compound', 'Beginner', ['glutes'], ['hamstrings', 'core'], [
+  makeEx('barbell', 'BB-16', 'bb-glute-bridge', 'bb-glute-bridge', 'Barbell', 'Barbell Floor Glute Bridge', '3 × 10–12 reps', 'Compound', 'Beginner', ['glutes'], ['hamstrings', 'core'], [
     'Lie flat on the floor mat with knees bent and padded barbell over hips.',
     'Bridge hips up until knees, hips, and shoulders form a straight diagonal line.',
     'Shortened range of motion isolates the glutes with minimal quad involvement.'
@@ -668,7 +668,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Lower under control until head lightly touches a mat in front of your hands.',
     'Press your full bodyweight back to locked-out arms.'
   ]),
-  makeEx('bodyweight', 'BW-08', 'bw-bench-dip', 'other-dips', 'Bodyweight', 'Bench / Chair Tricep Dips', '3 × 12–15 reps', 'Isolation', 'Beginner', ['triceps'], ['frontDelts', 'pecs'], [
+  makeEx('bodyweight', 'BW-08', 'bw-bench-dip', 'bw-bench-dip', 'Bodyweight', 'Bench / Chair Tricep Dips', '3 × 12–15 reps', 'Isolation', 'Beginner', ['triceps'], ['frontDelts', 'pecs'], [
     'Grip the edge of a bench behind your back with legs extended forward.',
     'Slide your back straight down close to the bench until elbows reach 90°.',
     'Press through your palms to lock out the triceps.'
@@ -812,7 +812,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Pull the V-bar or wide handle into your lower sternum while squeezing shoulder blades together.',
     'Allow shoulder blades to protract slightly on the eccentric without rounding your lower back.'
   ]),
-  makeEx('other', 'EQ-06', 'other-straight-arm-pulldown', 'cable-pulldown', 'Cable Pulley', 'Straight-Arm Cable Lat Pulldown', '3 × 12–15 reps', 'Isolation', 'Beginner', ['lats'], ['triceps', 'core', 'pecs'], [
+  makeEx('other', 'EQ-06', 'other-straight-arm-pulldown', 'other-straight-arm-pulldown', 'Cable Pulley', 'Straight-Arm Cable Lat Pulldown', '3 × 12–15 reps', 'Isolation', 'Beginner', ['lats'], ['triceps', 'core', 'pecs'], [
     'Stand stepped back from a high pulley with a slight hip hinge and arms nearly straight.',
     'Sweep the bar or rope in an arc down to your thighs using pure lat contraction.',
     'Isolates the lats without bicep fatigue.'
