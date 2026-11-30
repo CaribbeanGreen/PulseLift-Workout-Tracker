@@ -403,11 +403,23 @@ if (Q.get('sheet') === '1') {
   throw new Error('sheet done'); // stop: no animation loop in sheet mode
 }
 
+/* Embedded in the tracker's Studio: tell the page which rep phase is playing (same cut points as
+   evaluateRepCycle: into position, hold, return, reset). */
+let lastPhase = -1;
+function reportPhase(c) {
+  if (window.parent === window) return;
+  const i = c < 0.42 ? 0 : c < 0.56 ? 1 : c < 0.92 ? 2 : 3;
+  if (i === lastPhase) return;
+  lastPhase = i;
+  window.parent.postMessage({ type: 'pulselift-phase', index: i }, location.origin);
+}
+
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
   const dt = (now - last) / 1000; last = now;
   if (playing) { cycle = (cycle + dt / 3.2) % 1; $('t').value = String(Math.round(cycle * 1000)); }
   applyPose(poseId, evalCycle(cycle).repT);
+  reportPhase(cycle);
   controls.update();
   renderer.render(scene, camera);
 });

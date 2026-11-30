@@ -44,8 +44,8 @@ function humanCardPosterHtml(ex, actionAttrs) {
   return `
     <div class="canvas-3d-box human-poster-box">
       <img class="human-poster human-poster-pose" src="prototype/posters/pose-${poseId}.webp" alt="${escapeHtml(ex.name)}: the 3D Human at the hardest point of the rep" loading="lazy" decoding="async" />
-      <button type="button" class="human-poster-play" ${actionAttrs} title="Play this exercise on the 3D Human (beta)">
-        <span class="human-poster-play-icon" aria-hidden="true">▶</span> Play 3D (beta)
+      <button type="button" class="human-poster-play" ${actionAttrs} title="Play this exercise on the 3D Human">
+        <span class="human-poster-play-icon" aria-hidden="true">▶</span> Play 3D
       </button>
     </div>`;
 }

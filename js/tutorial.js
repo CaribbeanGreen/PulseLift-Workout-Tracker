@@ -36,8 +36,8 @@ if (tutorialModal) {
 const GUIDED_TOUR_STEPS = [
   {
     selector: '.stage-3d-column',
-    title: '1. Hover Muscles & Rotate 360°',
-    text: 'Move your cursor directly over any muscle on the 3D body (or hover a muscle pill) to pop up its name without clutter. Drag left/right to orbit 360°, or click "⤢ 360° Studio" to scrub reps!'
+    title: '1. Watch the 3D Human',
+    text: 'This still shows the hardest point of the rep. Click "▶ Play 3D" to open the Studio, where the Human performs the movement beside its phases, target muscles and form cues.'
   },
   {
     selector: '.tracker-section',
@@ -112,7 +112,7 @@ if (tourNextBtn) {
       renderTourStep(currentTourStep + 1);
     } else {
       endGuidedTour();
-      showToast('🎉 Tour completed! Hover any 3D muscle to try it out.');
+      showToast('🎉 Tour completed! Press ▶ Play 3D on a card to try it out.');
     }
   });
 }

@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
-  <link rel="stylesheet" href="style.css?v=31" />
+  <link rel="stylesheet" href="style.css?v=32" />
 </head>
 <body>
   <!-- Full-screen Visual Alert Flash Overlay when Timer hits 00:00 -->
@@ -493,7 +493,30 @@
           <button id="closeHumanStudioBtn" class="btn-ghost btn-sm" type="button" aria-label="Close 3D form guide">✕ Close</button>
         </div>
       </div>
-      <iframe id="humanStudioFrame" class="human-studio-frame" title="3D form guide" loading="eager"></iframe>
+      <div class="human-studio-body">
+        <iframe id="humanStudioFrame" class="human-studio-frame" title="3D form guide" loading="eager"></iframe>
+        <!-- Exercises without a written guide: the coaching info sits beside the Human -->
+        <aside id="humanStudioInfo" class="human-studio-info hidden" aria-label="How to do this exercise">
+          <div id="humanStudioRx" class="hs-rx"></div>
+          <section class="hs-block">
+            <h3 class="hs-heading">Rep phases</h3>
+            <ol id="humanStudioPhases" class="hs-phases">
+              <li data-phase="0"><strong>Into position</strong><span>Move to the hardest point under control.</span></li>
+              <li data-phase="1"><strong>Hold</strong><span>Pause briefly and keep the target muscle working.</span></li>
+              <li data-phase="2"><strong>Return</strong><span>Come back slowly; don't drop the weight.</span></li>
+              <li data-phase="3"><strong>Reset</strong><span>Soft lockout, breathe, brace for the next rep.</span></li>
+            </ol>
+          </section>
+          <section class="hs-block">
+            <h3 class="hs-heading">Target muscles</h3>
+            <div id="humanStudioMuscles" class="muscle-tags"></div>
+          </section>
+          <section class="hs-block">
+            <h3 class="hs-heading">Form cues</h3>
+            <ul id="humanStudioCues" class="form-cues-list"></ul>
+          </section>
+        </aside>
+      </div>
     </div>
   </div>
 
@@ -514,19 +537,19 @@
         <div class="tutorial-steps-grid">
           <div class="tutorial-step-card">
             <div class="step-num-badge">STEP 1</div>
-            <h3 class="step-card-title">🎯 Hover Any Muscle to See Its Name</h3>
+            <h3 class="step-card-title">▶ Watch the 3D Human Do the Rep</h3>
             <p class="step-card-desc">
-              To keep the 3D display clean and uncluttered, muscle labels stay hidden until you need them.
-              <strong>Move your cursor directly over any muscle on the 3D body</strong> (or hover a muscle pill badge) to spotlight that muscle and pop up its exact anatomical name and role!
+              Every exercise card shows a still of the 3D Human at the hardest point of the rep.
+              Click <strong>▶ Play 3D</strong> to open the Studio: the Human performs the movement while the rep phases, target muscles and form cues sit beside it.
             </p>
           </div>
 
           <div class="tutorial-step-card">
             <div class="step-num-badge">STEP 2</div>
-            <h3 class="step-card-title">🔄 360° Orbit &amp; Studio Rep Scrubber</h3>
+            <h3 class="step-card-title">🔄 Orbit, Pause &amp; Scrub the Rep</h3>
             <p class="step-card-desc">
-              <strong>Click &amp; drag left/right</strong> on any 3D model to inspect spinal alignment and joint angles from 360°.
-              Use quick presets (<code>45°</code>, <code>Side</code>, <code>Front</code>, <code>Back</code>, <code>↻ 360°</code>) or click <strong>⤢ 360° Studio</strong> to use <strong>0.5x Slow-Mo</strong> and scrub the rep from <code>0%</code> to <code>100%</code>.
+              In the Studio, <strong>drag</strong> to orbit the Human and check joint angles from any side, and <strong>scroll or pinch</strong> to zoom.
+              Press <strong>Pause</strong> and drag the slider to stop at any point of the rep. Exercises with a full form guide also show common mistakes.
             </p>
           </div>
 
@@ -559,10 +582,10 @@
 
           <div class="tutorial-step-card">
             <div class="step-num-badge">STEP 6</div>
-            <h3 class="step-card-title">📱 Offline PWA &amp; Clinical View</h3>
+            <h3 class="step-card-title">📱 Install &amp; Use Offline</h3>
             <p class="step-card-desc">
-              Click <strong>☀️/🌙</strong> on any 3D viewport to toggle between Dark Studio and White Clinical Ecorché mode.
-              Because PulseLift 3D uses a Service Worker, it works <strong>100% offline</strong> and can be installed as an app on your phone or desktop.
+              PulseLift uses a Service Worker, so the tracker, library and history work <strong>offline</strong> and it can be installed as an app on your phone or desktop.
+              The 3D Studio still needs a connection the first time it loads.
             </p>
           </div>
         </div>
@@ -679,17 +702,17 @@
        the order matters, so keep data first and main.js last. -->
   <script src="js/data/form-guides.js?v=22"></script>
   <script src="js/data/poses.js?v=1"></script>
-  <script src="js/data/program.js?v=28"></script>
+  <script src="js/data/program.js?v=29"></script>
   <script src="js/data/library-data.js?v=22"></script>
   <script src="js/storage.js?v=22"></script>
   <script src="js/sound.js?v=22"></script>
   <script src="js/ui.js?v=22"></script>
   <script src="js/planner.js?v=22"></script>
-  <script src="js/tracker.js?v=27"></script>
+  <script src="js/tracker.js?v=28"></script>
   <script src="js/history.js?v=22"></script>
   <script src="js/timer.js?v=22"></script>
   <script src="js/pwa.js?v=22"></script>
-  <script src="js/tutorial.js?v=22"></script>
+  <script src="js/tutorial.js?v=23"></script>
   <script src="js/library.js?v=26"></script>
   <script src="js/nav.js?v=22"></script>
   <script src="js/main.js?v=22"></script>

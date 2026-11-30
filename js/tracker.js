@@ -259,12 +259,15 @@ function openHumanStudioModal(exId) {
     const poseId = humanRetargetPoseId(ex);
     if (!poseId) return false;
     document.getElementById('humanStudioTitle').textContent = ex.name;
-    document.getElementById('humanStudioBadge').textContent = `${ex.order ? ex.order + ' · ' : ''}3D HUMAN · BETA`;
-    document.getElementById('humanStudioFullLink').href = `prototype/retarget.html?pose=${poseId}`;
+    document.getElementById('humanStudioBadge').textContent = `${ex.order ? ex.order + ' · ' : ''}3D FORM`;
+    document.getElementById('humanStudioFullLink').classList.add('hidden'); // the full retarget page is a dev tool
+    fillHumanStudioInfo(ex);
     humanStudioFrame.src = `prototype/retarget.html?pose=${poseId}&embed=1`;
     humanStudioModal.classList.remove('hidden');
     return true;
   }
+  document.getElementById('humanStudioFullLink').classList.remove('hidden');
+  humanStudioInfo.classList.add('hidden');
   document.getElementById('humanStudioTitle').textContent = guide.name;
   document.getElementById('humanStudioBadge').textContent =
     `${ex && ex.order ? ex.order + ' · ' : ''}3D FORM GUIDE`;
@@ -273,6 +276,42 @@ function openHumanStudioModal(exId) {
   humanStudioModal.classList.remove('hidden');
   return true;
 }
+
+/* Side panel for exercises without a written guide: prescription, rep phases, muscles, cues */
+const humanStudioInfo = document.getElementById('humanStudioInfo');
+
+function fillHumanStudioInfo(ex) {
+  const muscles = ex.muscles || ex.muscleDetails || [];
+  const chips = [ex.scheme || ex.prescription, ex.mechanic, ex.difficulty, ex.equipmentLabel].filter(Boolean);
+  document.getElementById('humanStudioRx').innerHTML = chips
+    .map((c, i) => `<span class="${i === 0 ? 'rep-scheme-badge' : 'hs-chip'}">${escapeHtml(String(c))}</span>`)
+    .join('');
+  document.getElementById('humanStudioMuscles').innerHTML = muscles
+    .map(
+      (m) => `<span class="muscle-tag ${m.primary ? 'primary-muscle' : ''}">
+        <span class="muscle-dot ${m.primary ? 'primary-dot' : 'secondary-dot'}"></span>${escapeHtml(m.name)}</span>`
+    )
+    .join('');
+  document.getElementById('humanStudioCues').innerHTML = (ex.cues || [])
+    .map((c) => `<li>${escapeHtml(c)}</li>`)
+    .join('');
+  setHumanStudioPhase(0);
+  humanStudioInfo.classList.remove('hidden');
+  humanStudioInfo.scrollTop = 0;
+}
+
+function setHumanStudioPhase(index) {
+  humanStudioInfo.querySelectorAll('[data-phase]').forEach((li) => {
+    li.classList.toggle('active', Number(li.getAttribute('data-phase')) === index);
+  });
+}
+
+// The embedded Human (prototype/retarget.js) reports the rep phase as it plays
+window.addEventListener('message', (e) => {
+  if (e.origin !== location.origin || !e.data || e.data.type !== 'pulselift-phase') return;
+  if (e.source !== humanStudioFrame.contentWindow) return;
+  setHumanStudioPhase(e.data.index);
+});
 
 function closeHumanStudioModal() {
   if (!humanStudioModal || humanStudioModal.classList.contains('hidden')) return;
