@@ -3670,3 +3670,61 @@ button {
 a.page-nav-link { text-decoration: none; }
 a.form-guide-link { text-decoration: none; color: #ffb24a; background: rgba(255, 106, 43, 0.12); border-color: rgba(255, 106, 43, 0.4); }
 a.form-guide-link:hover { background: rgba(255, 106, 43, 0.22); }
+
+/* ==========================================================================
+   Phone layout (rebuild step 4a): nothing may be wider than the screen
+   ========================================================================== */
+@media (max-width: 720px) {
+  .header-inner {
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    padding: 0.7rem 1rem;
+  }
+
+  .brand {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  /* Page nav drops to its own full-width row and scrolls sideways if needed */
+  .main-page-nav {
+    order: 3;
+    display: flex;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .main-page-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .page-nav-btn {
+    flex: 0 0 auto;
+  }
+
+  .overview-buttons {
+    flex-wrap: wrap;
+  }
+
+  /* Plan builder: let the day columns shrink and their rows wrap */
+  .builder-two-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .builder-day-col,
+  .builder-ex-row > * {
+    min-width: 0;
+  }
+
+  .builder-col-header,
+  .builder-ex-row {
+    flex-wrap: wrap;
+  }
+}
