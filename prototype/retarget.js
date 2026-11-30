@@ -259,6 +259,7 @@ function calibrate(poseId) {
 const ids = Object.keys(PB).sort();
 for (const id of ids) { const o = document.createElement('option'); o.value = o.textContent = id; $('pose').appendChild(o); }
 let poseId = ids.includes(Q.get('pose')) ? Q.get('pose') : 'goblet-squats';
+if (Q.get('embed') === '1') $('ghost').checked = false;
 $('pose').value = poseId;
 calibrate(poseId);
 let playing = !Q.has('t'), cycle = Q.has('t') ? Number(Q.get('t')) / 1000 : 0;

@@ -16,6 +16,15 @@
     #info { color: var(--muted); font-size: 0.85rem; }
     #ghostLbl { color: var(--muted); font-size: 0.85rem; }
   </style>
+  <script>
+    /* ?embed=1: inside the tracker's 3D Studio. No pose picker or debug dots. */
+    if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.classList.add('embed');
+  </script>
+  <style>
+    .embed #pose, .embed #ghostLbl, .embed #info { display: none; }
+    .embed .bar { left: 50%; right: auto; top: auto; bottom: 14px; transform: translateX(-50%); }
+    .embed #t { width: min(320px, 60vw); }
+  </style>
   <script type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
                    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
@@ -31,6 +40,6 @@
     <span id="info">Loading…</span>
   </div>
   <script src="../anatomical3d.js?v=21"></script>
-  <script type="module" src="retarget.js?v=4"></script>
+  <script type="module" src="retarget.js?v=5"></script>
 </body>
 </html>

@@ -324,10 +324,25 @@ let modalViewerInstance = null;
 const humanStudioModal = document.getElementById('humanStudioModal');
 const humanStudioFrame = document.getElementById('humanStudioFrame');
 
+/* Old poses that do not retarget well onto the Human yet (rebuild step 6c): keep the old Studio. */
+const HUMAN_RETARGET_SKIP = new Set(['anatomical-mannequin', 'bb-deadlift', 'childs-pose-traction', 'core-decompression', 'cable-pulldown']);
+
 function openHumanStudioModal(exId) {
   const guide = typeof getFormGuide === 'function' ? getFormGuide(exId) : null;
-  if (!guide || !humanStudioModal) return false;
+  if (!humanStudioModal) return false;
   const ex = findExerciseProgramData(exId);
+  if (!guide) {
+    // No form guide: play the exercise's old motion on the Human (retargeted)
+    const poseId = ex && (ex.poseId || ex.id);
+    const builders = window.PulseLift3D && window.PulseLift3D.poseBuilders;
+    if (!poseId || !builders || !builders[poseId] || HUMAN_RETARGET_SKIP.has(poseId)) return false;
+    document.getElementById('humanStudioTitle').textContent = ex.name;
+    document.getElementById('humanStudioBadge').textContent = `${ex.order ? ex.order + ' · ' : ''}3D HUMAN · BETA`;
+    document.getElementById('humanStudioFullLink').href = `prototype/retarget.html?pose=${poseId}`;
+    humanStudioFrame.src = `prototype/retarget.html?pose=${poseId}&embed=1`;
+    humanStudioModal.classList.remove('hidden');
+    return true;
+  }
   document.getElementById('humanStudioTitle').textContent = guide.name;
   document.getElementById('humanStudioBadge').textContent =
     `${ex && ex.order ? ex.order + ' · ' : ''}3D FORM GUIDE`;
