@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
-  <link rel="stylesheet" href="style.css?v=30" />
+  <link rel="stylesheet" href="style.css?v=31" />
 </head>
 <body>
   <!-- Full-screen Visual Alert Flash Overlay when Timer hits 00:00 -->
@@ -238,7 +238,7 @@
             <div>
               <span class="exercise-order-badge">INTERACTIVE GUI MUSCLE FILTER</span>
               <h2 class="mannequin-card-title">Select Muscles on the Mannequin</h2>
-              <p class="mannequin-card-subtitle">Click any muscle directly on the 3D or Front/Back anatomical dummy to filter exercises—no checkboxes needed.</p>
+              <p class="mannequin-card-subtitle">Click any muscle on the front or back map to filter exercises.</p>
             </div>
             <button id="clearDummyFilterBtn" class="btn-danger-outline btn-xs hidden" type="button">
               ✕ Clear Muscle Filter
@@ -246,24 +246,6 @@
           </div>
 
           <div class="mannequin-dual-stage">
-            <!-- 1. Interactive 360° 3D Mannequin Selector -->
-            <div class="mannequin-3d-wrap">
-              <div class="mannequin-stage-label">360° 3D Dummy (Click Muscle)</div>
-              <div class="mannequin-3d-canvas-box">
-                <canvas
-                  id="libraryFilterMannequinCanvas"
-                  class="mannequin-3d-canvas"
-                  data-filter-mannequin="true"
-                ></canvas>
-              </div>
-              <div class="mannequin-3d-cam-bar">
-                <button type="button" class="mini-cam-btn active" data-dummy-cam="18,12">Front</button>
-                <button type="button" class="mini-cam-btn" data-dummy-cam="198,12">Back</button>
-                <button type="button" class="mini-cam-btn" data-dummy-cam="90,12">Side</button>
-                <button type="button" class="mini-cam-btn" data-dummy-spin="true">↻ 360°</button>
-              </div>
-            </div>
-
             <!-- 2. Anterior (Front) & Posterior (Back) Interactive SVG Anatomical Dummy -->
             <div class="mannequin-svg-wrap">
               <div class="mannequin-stage-label">Front &amp; Back Muscle Map (Click to Toggle)</div>
@@ -515,62 +497,6 @@
     </div>
   </div>
 
-  <div id="modal3DStudio" class="modal-3d-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal3DTitle">
-    <div class="modal-3d-dialog">
-      <div class="modal-3d-header">
-        <div>
-          <span id="modal3DOrderBadge" class="exercise-order-badge">360° 3D ANATOMICAL STUDIO</span>
-          <h2 id="modal3DTitle" class="modal-3d-title">Exercise Name</h2>
-        </div>
-        <button id="closeModal3DBtn" class="btn-secondary btn-sm" type="button" aria-label="Close 3D Studio">
-          ✕ Close
-        </button>
-      </div>
-
-      <div class="modal-3d-body">
-        <div class="modal-3d-stage-wrap">
-          <canvas id="modal3DCanvas" class="modal-3d-canvas" data-modal-viewer="true"></canvas>
-
-          <!-- Camera Angle & Turntable Controls -->
-          <div class="modal-3d-controls-bar">
-            <div class="modal-3d-overlay-top">
-              <span class="drag-hint-pill">🖱️ / 👆 Drag 3D canvas to orbit 360° · Hover muscle to inspect</span>
-              <span id="modal3DAngleBadge" class="angle-readout-pill">Yaw: 38°</span>
-            </div>
-            <div class="cam-preset-group" role="group" aria-label="3D Camera Angles">
-              <button type="button" class="cam-btn" data-modal-cam="38,14">45° Iso</button>
-              <button type="button" class="cam-btn" data-modal-cam="0,10">Side Profile</button>
-              <button type="button" class="cam-btn" data-modal-cam="90,10">Front View</button>
-              <button type="button" class="cam-btn" data-modal-cam="270,10">Back View</button>
-              <button type="button" class="cam-btn" data-modal-cam="38,58">Top-Down</button>
-              <button type="button" id="modalSpinToggleBtn" class="cam-btn cam-btn-spin active">↻ Auto-Spin 360°</button>
-            </div>
-
-            <div class="scrubber-row">
-              <button type="button" id="modalSpeedBtn" class="cam-btn">Speed: 1x</button>
-              <button type="button" id="modalPauseBtn" class="cam-btn">⏸ Pause</button>
-              <label class="scrubber-label" for="modalRepScrubber">
-                <span>Scrub Rep:</span>
-                <input type="range" id="modalRepScrubber" min="0" max="100" value="0" />
-              </label>
-            </div>
-          </div>
-        </div>
-
-        <div class=" modal-3d-sidebar">
-          <div class="sidebar-block">
-            <h4 class="sidebar-heading">Glowing Target Muscles (Hover to Isolate)</h4>
-            <div id="modal3DMuscles" class="muscle-tags"></div>
-          </div>
-          <div class="sidebar-block">
-            <h4 class="sidebar-heading">360° Form Checklist</h4>
-            <ul id="modal3DCues" class="form-cues-list"></ul>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- How to Use / Interactive Tutorial Modal -->
   <div id="tutorialModal" class="modal-3d-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tutorialModalTitle">
     <div class="tutorial-dialog">
@@ -749,22 +675,22 @@
     </div>
   </aside>
 
-  <script src="anatomical3d.js?v=21"></script>
   <!-- App code, split from script.js. Classic scripts sharing one global scope:
        the order matters, so keep data first and main.js last. -->
   <script src="js/data/form-guides.js?v=22"></script>
-  <script src="js/data/program.js?v=27"></script>
+  <script src="js/data/poses.js?v=1"></script>
+  <script src="js/data/program.js?v=28"></script>
   <script src="js/data/library-data.js?v=22"></script>
   <script src="js/storage.js?v=22"></script>
   <script src="js/sound.js?v=22"></script>
   <script src="js/ui.js?v=22"></script>
   <script src="js/planner.js?v=22"></script>
-  <script src="js/tracker.js?v=26"></script>
+  <script src="js/tracker.js?v=27"></script>
   <script src="js/history.js?v=22"></script>
   <script src="js/timer.js?v=22"></script>
   <script src="js/pwa.js?v=22"></script>
   <script src="js/tutorial.js?v=22"></script>
-  <script src="js/library.js?v=25"></script>
+  <script src="js/library.js?v=26"></script>
   <script src="js/nav.js?v=22"></script>
   <script src="js/main.js?v=22"></script>
 </body>

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Pose retarget test — PulseLift</title>
-  <!-- Rebuild step 6c spike: drive the Human from the old app's pose builders (anatomical3d.js). -->
+  <!-- Rebuild step 6c spike: drive the Human from the old pose builders (js/data/poses.js). -->
   <style>
     :root { color-scheme: dark; --bg: #080b12; --panel: #121724; --line: #242c3f; --text: #e9edf5; --muted: #93a0b8; --heat: #ffb24a; }
     html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: "Segoe UI", system-ui, sans-serif; }
@@ -39,7 +39,7 @@
     <label id="ghostLbl"><input id="ghost" type="checkbox" checked /> old joints</label>
     <span id="info">Loading…</span>
   </div>
-  <script src="../anatomical3d.js?v=21"></script>
-  <script type="module" src="retarget.js?v=11"></script>
+  <script src="../js/data/poses.js?v=1"></script>
+  <script type="module" src="retarget.js?v=12"></script>
 </body>
 </html>

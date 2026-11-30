@@ -55,10 +55,6 @@ function updateHeaderAndStats() {
 }
 
 function renderExerciseCards() {
-  if (window.PulseLift3D) {
-    window.PulseLift3D.destroyAllCardViewers();
-  }
-
   const dayKey = appState.activeDay;
   const exercises = getDayExercises(dayKey);
   const otherDayLabel = dayKey === 'dayA' ? 'Day B' : 'Day A';
@@ -68,7 +64,6 @@ function renderExerciseCards() {
       const exState = ensureExerciseState(ex);
       const allSetsDone = exState.sets.every((s) => s.completed);
       const repUnitLabel = ex.unitOverride || 'reps';
-      const canvasId = `canvas3d-${ex.id}`;
       const pillarInfo = classifyExercisePillar(ex);
 
       const variantsHtml =
@@ -101,10 +96,8 @@ function renderExerciseCards() {
           <button
             type="button"
             class="muscle-tag ${m.primary ? 'primary-muscle' : ''}"
-            data-action="spotlight-muscle"
-            data-exercise-id="${ex.id}"
             data-muscle-key="${m.key}"
-            title="Hover or tap to spotlight ${m.name} on the 3D model"
+            title="${m.name}"
           >
             <span class="muscle-dot ${m.primary ? 'primary-dot' : 'secondary-dot'}"></span>
             <span>${m.name}</span>
@@ -188,7 +181,7 @@ function renderExerciseCards() {
         <article class="exercise-card ${allSetsDone ? 'card-completed' : ''}" data-day="${dayKey}" data-card-exercise="${ex.id}">
           <div class="card-top-bar">
             <div>
-              <span class="exercise-order-badge">${ex.order} · ${pillarInfo.label} · ${allSetsDone ? 'COMPLETED' : '3D MUSCLE MAP'}</span>
+              <span class="exercise-order-badge">${ex.order} · ${pillarInfo.label} · ${allSetsDone ? 'COMPLETED' : '3D FORM'}</span>
               <h3 class="exercise-title">${ex.name}</h3>
             </div>
             <div class="exercise-prescription">
@@ -211,40 +204,11 @@ function renderExerciseCards() {
 
           <div class="visual-stage">
             <div class="stage-3d-column">
-              ${humanCardPosterHtml(ex, `data-action="open-3d-studio" data-exercise-id="${ex.id}"`) || `
-                <div class="canvas-3d-box" title="Drag left/right to rotate 360° around the 3D athlete">
-                  <canvas id="${canvasId}" class="exercise-3d-canvas"></canvas>
-                  <button
-                    type="button"
-                    class="clinical-light-btn"
-                    data-action="toggle-clinical-bg"
-                    data-exercise-id="${ex.id}"
-                    title="Switch between White Clinical Ecorché Studio and Dark Studio"
-                  >
-                    ☀️/🌙
-                  </button>
-                  <button
-                    type="button"
-                    class="expand-3d-btn"
-                    data-action="open-3d-studio"
-                    data-exercise-id="${ex.id}"
-                    title="Open Full 360° 3D Studio Inspector"
-                  >
-                    ⤢ 360° Studio
-                  </button>
-                </div>
-                <div class="card-360-toolbar" role="group" aria-label="360° Camera Presets for ${ex.name}">
-                  <button type="button" class="mini-cam-btn" data-action="card-cam" data-exercise-id="${ex.id}" data-yaw="48" data-pitch="18">45°</button>
-                  <button type="button" class="mini-cam-btn" data-action="card-cam" data-exercise-id="${ex.id}" data-yaw="0" data-pitch="12">Side</button>
-                  <button type="button" class="mini-cam-btn" data-action="card-cam" data-exercise-id="${ex.id}" data-yaw="90" data-pitch="12">Front</button>
-                  <button type="button" class="mini-cam-btn" data-action="card-cam" data-exercise-id="${ex.id}" data-yaw="270" data-pitch="12">Back</button>
-                  <button type="button" class="mini-cam-btn active" data-action="card-spin" data-exercise-id="${ex.id}" title="Toggle continuous 360° rotation">↻ 360°</button>
-                </div>
-              `}
+              ${humanCardPosterHtml(ex, `data-action="open-3d-studio" data-exercise-id="${ex.id}"`)}
             </div>
 
             <div class="cues-and-muscles">
-              <div class="muscle-tags" aria-label="Target Muscles (Hover or tap to spotlight on 3D figure)">
+              <div class="muscle-tags" aria-label="Target muscles">
                 ${musclesHtml}
               </div>
               <ul class="form-cues-list" aria-label="Key Form Cues">
@@ -276,49 +240,11 @@ function renderExerciseCards() {
     })
     .join('');
 
-  if (window.PulseLift3D) {
-    exercises.forEach((ex) => {
-      if (FORM_GUIDES[ex.id] || humanRetargetPoseId(ex)) return; // poster card: the Human plays in the Studio instead
-      const canvasId = `canvas3d-${ex.id}`;
-      const cardEl = workoutContainer.querySelector(`[data-card-exercise="${ex.id}"]`);
-      const spinBtn = cardEl ? cardEl.querySelector('[data-action="card-spin"]') : null;
-
-      window.PulseLift3D.createViewer(canvasId, ex.id, {
-        poseId: ex.poseId || ex.id,
-        activeMuscles: typeof buildExerciseActiveMusclesMap === 'function' ? buildExerciseActiveMusclesMap(ex) : null,
-        initialYaw: ex.defaultYaw !== undefined ? ex.defaultYaw : 42,
-        initialPitch: 16,
-        autoSpin: true,
-        showLabels: true,
-        onSpinStateChange: (isSpinning) => {
-          if (spinBtn) {
-            spinBtn.classList.toggle('active', isSpinning);
-          }
-        }
-      });
-    });
-  }
 }
 
 /* ==========================================================================
-   Full-Screen 360° 3D Studio Modal Logic
+   3D Studio: the Three.js Human in a modal (the old WebGL Studio was retired in step 6)
    ========================================================================== */
-const modal3DStudio = document.getElementById('modal3DStudio');
-const modal3DCanvas = document.getElementById('modal3DCanvas');
-const modal3DTitle = document.getElementById('modal3DTitle');
-const modal3DOrderBadge = document.getElementById('modal3DOrderBadge');
-const modal3DMuscles = document.getElementById('modal3DMuscles');
-const modal3DCues = document.getElementById('modal3DCues');
-const modal3DAngleBadge = document.getElementById('modal3DAngleBadge');
-const closeModal3DBtn = document.getElementById('closeModal3DBtn');
-const modalSpinToggleBtn = document.getElementById('modalSpinToggleBtn');
-const modalSpeedBtn = document.getElementById('modalSpeedBtn');
-const modalPauseBtn = document.getElementById('modalPauseBtn');
-const modalRepScrubber = document.getElementById('modalRepScrubber');
-const modalCamButtons = document.querySelectorAll('[data-modal-cam]');
-
-let modalViewerInstance = null;
-
 /* Human Studio (rebuild step 6a): exercises with a form guide open the Three.js Human guide,
    embedded, instead of the old shape-built figure. */
 const humanStudioModal = document.getElementById('humanStudioModal');
@@ -365,130 +291,8 @@ if (humanStudioModal) {
 }
 
 function open3DStudioModal(exId) {
-  if (openHumanStudioModal(exId)) return;
-  const ex = findExerciseProgramData(exId);
-  if (!ex || !window.PulseLift3D) return;
-
-  const exMuscles = ex.muscles || ex.muscleDetails || [];
-  const exScheme = ex.scheme || ex.prescription || '';
-  modal3DOrderBadge.textContent = `${ex.order} · 360° 3D ANATOMICAL STUDIO (${exScheme})`;
-  modal3DTitle.textContent = ex.name;
-  modal3DMuscles.innerHTML = exMuscles
-    .map(
-      (m) => `
-      <button
-        type="button"
-        class="muscle-tag ${m.primary ? 'primary-muscle' : ''}"
-        data-modal-muscle-key="${m.key}"
-      >
-        <span class="muscle-dot ${m.primary ? 'primary-dot' : 'secondary-dot'}"></span>
-        <span>${m.name}</span>
-      </button>`
-    )
-    .join('');
-  modal3DCues.innerHTML = ex.cues.map((c) => `<li>${c}</li>`).join('');
-
-  modal3DStudio.classList.remove('hidden');
-
-  if (modalViewerInstance) {
-    window.PulseLift3D.removeViewer(modal3DCanvas);
-  }
-
-  modalViewerInstance = window.PulseLift3D.createViewer(modal3DCanvas, ex.id, {
-    poseId: ex.poseId || ex.id,
-    activeMuscles: typeof buildExerciseActiveMusclesMap === 'function' ? buildExerciseActiveMusclesMap(ex) : null,
-    initialYaw: ex.defaultYaw !== undefined ? ex.defaultYaw : 42,
-    initialPitch: 16,
-    initialZoom: 1.08,
-    autoSpin: true,
-    showLabels: true,
-    onPhaseUpdate: (repT, phaseName, activeCycle, yawDeg) => {
-      modal3DAngleBadge.textContent = `${phaseName} · Orbit ${yawDeg}°`;
-      if (modalViewerInstance && modalViewerInstance.manualCycle === null) {
-        modalRepScrubber.value = String(Math.round(activeCycle * 100));
-      }
-    },
-    onSpinStateChange: (isSpinning) => {
-      modalSpinToggleBtn.classList.toggle('active', isSpinning);
-    }
-  });
-
-  modalSpinToggleBtn.classList.add('active');
-  modalSpeedBtn.textContent = 'Speed: 1x';
-  modalPauseBtn.textContent = '⏸ Pause';
+  if (!openHumanStudioModal(exId)) showToast('No 3D demo for this exercise yet');
 }
-
-function close3DStudioModal() {
-  modal3DStudio.classList.add('hidden');
-  if (modalViewerInstance && window.PulseLift3D) {
-    window.PulseLift3D.removeViewer(modal3DCanvas);
-    modalViewerInstance = null;
-  }
-}
-
-closeModal3DBtn.addEventListener('click', close3DStudioModal);
-modal3DStudio.addEventListener('click', (e) => {
-  if (e.target === modal3DStudio) close3DStudioModal();
-});
-
-modal3DMuscles.addEventListener('mouseover', (e) => {
-  const tag = e.target.closest('[data-modal-muscle-key]');
-  if (tag && modalViewerInstance) {
-    modalViewerInstance.setSpotlightMuscle(tag.getAttribute('data-modal-muscle-key'));
-  }
-});
-modal3DMuscles.addEventListener('mouseout', () => {
-  if (modalViewerInstance) modalViewerInstance.setSpotlightMuscle(null);
-});
-modal3DMuscles.addEventListener('click', (e) => {
-  const tag = e.target.closest('[data-modal-muscle-key]');
-  if (tag && modalViewerInstance) {
-    const key = tag.getAttribute('data-modal-muscle-key');
-    const next = modalViewerInstance.spotlightMuscleKey === key ? null : key;
-    modalViewerInstance.setSpotlightMuscle(next);
-  }
-});
-
-modalCamButtons.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    if (!modalViewerInstance) return;
-    const [yaw, pitch] = btn.getAttribute('data-modal-cam').split(',').map(Number);
-    modalViewerInstance.setCameraAngle(yaw, pitch);
-    modalCamButtons.forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-  });
-});
-
-modalSpinToggleBtn.addEventListener('click', () => {
-  if (!modalViewerInstance) return;
-  const spinning = modalViewerInstance.toggleAutoSpin();
-  modalSpinToggleBtn.classList.toggle('active', spinning);
-  if (spinning) {
-    modalCamButtons.forEach((b) => b.classList.remove('active'));
-  }
-});
-
-modalSpeedBtn.addEventListener('click', () => {
-  if (!modalViewerInstance) return;
-  modalViewerInstance.speed = modalViewerInstance.speed === 1.0 ? 0.45 : 1.0;
-  modalSpeedBtn.textContent =
-    modalViewerInstance.speed === 1.0 ? 'Speed: 1x' : 'Speed: 0.5x Slow-Mo';
-});
-
-modalPauseBtn.addEventListener('click', () => {
-  if (!modalViewerInstance) return;
-  modalViewerInstance.manualCycle = null;
-  modalViewerInstance.paused = !modalViewerInstance.paused;
-  modalPauseBtn.textContent = modalViewerInstance.paused ? '▶ Play' : '⏸ Pause';
-});
-
-modalRepScrubber.addEventListener('input', (e) => {
-  if (!modalViewerInstance) return;
-  const val = Number(e.target.value) / 100;
-  modalViewerInstance.paused = true;
-  modalViewerInstance.manualCycle = val;
-  modalPauseBtn.textContent = '▶ Play';
-});
 
 /* ==========================================================================
    Event Handlers for Tracker, Set Pills, 3D Card Controls & History
@@ -509,87 +313,8 @@ autoStartTimerCheckbox.addEventListener('change', (e) => {
   saveAppState();
 });
 
-// Hovering a Muscle Tag spotlights that muscle on the card's 3D figure
-workoutContainer.addEventListener('mouseover', (e) => {
-  const muscleTag = e.target.closest('[data-action="spotlight-muscle"]');
-  if (!muscleTag || !window.PulseLift3D) return;
-  const exId = muscleTag.getAttribute('data-exercise-id');
-  const muscleKey = muscleTag.getAttribute('data-muscle-key');
-  const viewer = window.PulseLift3D.getViewer(document.getElementById(`canvas3d-${exId}`));
-  if (viewer) viewer.setSpotlightMuscle(muscleKey);
-});
-
-workoutContainer.addEventListener('mouseout', (e) => {
-  const muscleTag = e.target.closest('[data-action="spotlight-muscle"]');
-  if (!muscleTag || !window.PulseLift3D) return;
-  const exId = muscleTag.getAttribute('data-exercise-id');
-  const viewer = window.PulseLift3D.getViewer(document.getElementById(`canvas3d-${exId}`));
-  if (viewer) viewer.setSpotlightMuscle(null);
-});
-
 workoutContainer.addEventListener('click', (e) => {
-  // 1. Toggle Clinical Light / Dark Studio Background on 3D Canvas
-  const lightBtn = e.target.closest('[data-action="toggle-clinical-bg"]');
-  if (lightBtn && window.PulseLift3D) {
-    const exId = lightBtn.getAttribute('data-exercise-id');
-    const viewer = window.PulseLift3D.getViewer(document.getElementById(`canvas3d-${exId}`));
-    if (viewer) {
-      const isLight = viewer.toggleClinicalLight();
-      showToast(isLight ? '☀️ Clinical White Ecorché View' : '🌙 Dark Studio View');
-    }
-    return;
-  }
-
-  // 2. Spotlight Muscle Tag on Click/Tap
-  const muscleTag = e.target.closest('[data-action="spotlight-muscle"]');
-  if (muscleTag && window.PulseLift3D) {
-    const exId = muscleTag.getAttribute('data-exercise-id');
-    const muscleKey = muscleTag.getAttribute('data-muscle-key');
-    const viewer = window.PulseLift3D.getViewer(document.getElementById(`canvas3d-${exId}`));
-    if (viewer) {
-      const next = viewer.spotlightMuscleKey === muscleKey ? null : muscleKey;
-      viewer.setSpotlightMuscle(next);
-    }
-    return;
-  }
-
-  // 3. Card 360° Camera Preset Button
-  const camBtn = e.target.closest('[data-action="card-cam"]');
-  if (camBtn && window.PulseLift3D) {
-    const exId = camBtn.getAttribute('data-exercise-id');
-    const yaw = Number(camBtn.getAttribute('data-yaw'));
-    const pitch = Number(camBtn.getAttribute('data-pitch'));
-    const canvas = document.getElementById(`canvas3d-${exId}`);
-    const viewer = window.PulseLift3D.getViewer(canvas);
-    if (viewer) {
-      viewer.setCameraAngle(yaw, pitch);
-      const toolbar = camBtn.closest('.card-360-toolbar');
-      if (toolbar) {
-        toolbar.querySelectorAll('.mini-cam-btn').forEach((b) => b.classList.remove('active'));
-        camBtn.classList.add('active');
-      }
-    }
-    return;
-  }
-
-  // 4. Card 360° Auto-Spin Toggle Button
-  const spinBtn = e.target.closest('[data-action="card-spin"]');
-  if (spinBtn && window.PulseLift3D) {
-    const exId = spinBtn.getAttribute('data-exercise-id');
-    const canvas = document.getElementById(`canvas3d-${exId}`);
-    const viewer = window.PulseLift3D.getViewer(canvas);
-    if (viewer) {
-      const isSpinning = viewer.toggleAutoSpin();
-      const toolbar = spinBtn.closest('.card-360-toolbar');
-      if (toolbar && isSpinning) {
-        toolbar.querySelectorAll('.mini-cam-btn').forEach((b) => b.classList.remove('active'));
-      }
-      spinBtn.classList.toggle('active', isSpinning);
-    }
-    return;
-  }
-
-  // 5. Open Full-Screen 360° 3D Studio Modal
+  // Open the 3D Studio (Human)
   const studioBtn = e.target.closest('[data-action="open-3d-studio"]');
   if (studioBtn) {
     const exId = studioBtn.getAttribute('data-exercise-id');
@@ -697,7 +422,7 @@ function updateSingleExerciseCardDOM(exId) {
   const badge = card.querySelector('.exercise-order-badge');
   if (badge && programEx) {
     const pillarInfo = classifyExercisePillar(programEx);
-    badge.textContent = `${programEx.order} · ${pillarInfo.label} · ${allSetsDone ? 'COMPLETED' : '3D MUSCLE MAP'}`;
+    badge.textContent = `${programEx.order} · ${pillarInfo.label} · ${allSetsDone ? 'COMPLETED' : '3D FORM'}`;
   }
 
   const pills = card.querySelectorAll('.set-pill');

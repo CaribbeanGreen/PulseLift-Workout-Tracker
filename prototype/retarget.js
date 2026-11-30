@@ -1,7 +1,7 @@
 /*
  * Rebuild step 6c spike: drive the Human (Quaternius Superhero Male) from the old app's pose builders.
  *
- * The old builders (anatomical3d.js, window.PulseLift3D.poseBuilders) return joint positions per rep
+ * The old builders (js/data/poses.js, window.PulseLiftPoses.poseBuilders) return joint positions per rep
  * position repT (0..1) in their own space: +X forward, +Y up, left at -Z, about 1.1 units tall.
  * Retargeting is by direction, so the differences in proportion do not matter:
  *   - torso and head bones get a full frame: "up" along the spine segment, "side" along the hip or
@@ -17,8 +17,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const Q = new URLSearchParams(location.search);
-const PB = window.PulseLift3D.poseBuilders;
-const evalCycle = window.PulseLift3D.evaluateRepCycle;
+const PB = window.PulseLiftPoses.poseBuilders;
+const evalCycle = window.PulseLiftPoses.evaluateRepCycle;
 const $ = (id) => document.getElementById(id);
 
 // ---- scene ----

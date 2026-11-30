@@ -31,7 +31,7 @@ const HUMAN_RETARGET_SKIP = new Set(['anatomical-mannequin']);
 /* Pose id an exercise can show on the retargeted Human, or null. */
 function humanRetargetPoseId(ex) {
   const poseId = ex && (ex.poseId || ex.id);
-  const builders = window.PulseLift3D && window.PulseLift3D.poseBuilders;
+  const builders = window.PulseLiftPoses && window.PulseLiftPoses.poseBuilders;
   return poseId && builders && builders[poseId] && !HUMAN_RETARGET_SKIP.has(poseId) ? poseId : null;
 }
 

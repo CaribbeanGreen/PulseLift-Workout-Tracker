@@ -19,9 +19,7 @@ const libraryState = {
   selectedMuscles: new Set()
 };
 
-let libraryDummy3DViewer = null;
 let libraryInitialized = false;
-let libraryCardObserver = null;
 
 function updateLibraryCategoryCounts() {
   const navCount = document.querySelector('.nav-pill-count');
@@ -60,46 +58,7 @@ function initLibraryMannequinFilter() {
   libraryInitialized = true;
   updateLibraryCategoryCounts();
 
-  // 1. Initialize 360° 3D Filter Mannequin
-  const dummyCanvas = document.getElementById('libraryFilterMannequinCanvas');
-  if (dummyCanvas && window.PulseLift3D) {
-    libraryDummy3DViewer = window.PulseLift3D.createViewer(
-      dummyCanvas,
-      'anatomical-mannequin',
-      {
-        initialYaw: 18,
-        initialPitch: 12,
-        initialZoom: 1.05,
-        autoSpin: false,
-        isFilterMannequin: true,
-        selectedMuscles: Array.from(libraryState.selectedMuscles),
-        onMuscleClick: (muscleKey) => {
-          toggleDummyMuscleFilter(muscleKey);
-        }
-      }
-    );
-  }
-
-  // 3D Mannequin camera preset buttons
-  document.querySelectorAll('[data-dummy-cam], [data-dummy-spin]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (!libraryDummy3DViewer) return;
-      const bar = btn.closest('.mannequin-3d-cam-bar');
-      if (btn.hasAttribute('data-dummy-spin')) {
-        const spinning = libraryDummy3DViewer.toggleAutoSpin();
-        btn.classList.toggle('active', spinning);
-      } else {
-        const [yaw, pitch] = btn.getAttribute('data-dummy-cam').split(',').map(Number);
-        libraryDummy3DViewer.setCameraAngle(yaw, pitch);
-        if (bar) {
-          bar.querySelectorAll('.mini-cam-btn').forEach((b) => b.classList.remove('active'));
-        }
-        btn.classList.add('active');
-      }
-    });
-  });
-
-  // 2. Bind Anterior & Posterior SVG Anatomical Dummy Regions
+  // Bind the front and back SVG Anatomical Dummy Regions
   document.querySelectorAll('.dummy-muscle-region').forEach((regionEl) => {
     const mKey = regionEl.getAttribute('data-dummy-muscle');
     const mLabel = regionEl.getAttribute('data-muscle-label') || MUSCLE_FRIENDLY_LABELS[mKey] || mKey;
@@ -108,9 +67,6 @@ function initLibraryMannequinFilter() {
       document.querySelectorAll(`.dummy-muscle-region[data-dummy-muscle="${mKey}"]`).forEach((el) => {
         el.classList.add('dummy-hovered');
       });
-      if (libraryDummy3DViewer) {
-        libraryDummy3DViewer.setSpotlightMuscle(mKey);
-      }
       if (dummyHoverReadout) {
         const count = countExercisesForMuscle(mKey);
         const isSel = libraryState.selectedMuscles.has(mKey);
@@ -122,9 +78,6 @@ function initLibraryMannequinFilter() {
       document.querySelectorAll(`.dummy-muscle-region[data-dummy-muscle="${mKey}"]`).forEach((el) => {
         el.classList.remove('dummy-hovered');
       });
-      if (libraryDummy3DViewer) {
-        libraryDummy3DViewer.setSpotlightMuscle(null);
-      }
       updateDummyReadoutDefault();
     });
 
@@ -152,15 +105,6 @@ function toggleDummyMuscleFilter(muscleKey) {
     libraryState.selectedMuscles.delete(muscleKey);
   } else {
     libraryState.selectedMuscles.add(muscleKey);
-    // Rotate 3D dummy automatically to show posterior muscles if user selects a back muscle
-    const backMuscles = new Set(['lats', 'upperBack', 'lowerBack', 'rearDelts', 'triceps', 'glutes', 'hamstrings']);
-    if (libraryDummy3DViewer) {
-      if (backMuscles.has(muscleKey)) {
-        libraryDummy3DViewer.setCameraAngle(198, 12);
-      } else {
-        libraryDummy3DViewer.setCameraAngle(18, 12);
-      }
-    }
   }
   syncDummyVisualState();
   renderExerciseLibrarySections();
@@ -168,11 +112,6 @@ function toggleDummyMuscleFilter(muscleKey) {
 
 function syncDummyVisualState() {
   const selectedArr = Array.from(libraryState.selectedMuscles);
-
-  // Sync 3D Mannequin
-  if (libraryDummy3DViewer) {
-    libraryDummy3DViewer.setSelectedMuscles(selectedArr);
-  }
 
   // Sync SVG Anterior & Posterior Mannequin
   document.querySelectorAll('.dummy-muscle-region').forEach((el) => {
@@ -275,26 +214,6 @@ function showMoreLibraryExercises(secKey) {
   grid.insertAdjacentHTML('beforeend', batch.map(libraryCardHtml).join(''));
   const holder = sectionEl.querySelector('.lib-show-more-row');
   if (holder) holder.innerHTML = libraryShowMoreHtml(secKey);
-  batch.forEach((ex) => observeLibraryCanvas(document.getElementById(`canvas-lib-${ex.id}`)));
-}
-
-function mountLibraryCardViewer(canvasEl) {
-  if (!window.PulseLift3D || !canvasEl || window.PulseLift3D.getViewer(canvasEl)) return;
-  const ex = libraryPaging.exById.get(canvasEl.getAttribute('data-exercise-id'));
-  if (!ex) return;
-  window.PulseLift3D.createViewer(canvasEl, ex.id, {
-    poseId: ex.poseId || ex.id,
-    activeMuscles: buildExerciseActiveMusclesMap(ex),
-    initialYaw: 38,
-    initialPitch: 15,
-    autoSpin: false
-  });
-}
-
-function observeLibraryCanvas(canvasEl) {
-  if (!canvasEl || !window.PulseLift3D) return;
-  if (libraryCardObserver) libraryCardObserver.observe(canvasEl);
-  else mountLibraryCardViewer(canvasEl);
 }
 
 function libraryCardHtml(ex) {
@@ -305,7 +224,7 @@ function libraryCardHtml(ex) {
                 class="muscle-tag ${m.primary ? 'primary-muscle' : ''}"
                 data-muscle-key="${m.key}"
                 data-lib-card-muscle="${m.key}"
-                title="Hover to spotlight in 3D · Click to filter on Mannequin"
+                title="Click to filter by this muscle"
               >
                 <i class="muscle-dot ${m.primary ? 'primary-dot' : 'secondary-dot'}"></i>
                 ${escapeHtml(m.name)}
@@ -330,44 +249,11 @@ function libraryCardHtml(ex) {
 
               <div class="visual-stage">
                 <div class="stage-3d-column">
-                  ${humanCardPosterHtml(ex, `data-open-studio="${ex.id}"`) || `
-                    <div class="canvas-3d-box" title="Hover any muscle to see its name · Drag to rotate 360°">
-                      <canvas
-                        id="canvas-lib-${ex.id}"
-                        class="exercise-3d-canvas"
-                        data-exercise-id="${ex.id}"
-                        data-library-viewer="true"
-                      ></canvas>
-                      <button
-                        class="expand-3d-btn"
-                        type="button"
-                        data-open-studio="${ex.id}"
-                        title="Open Full-Screen 360° 3D Studio & Rep Scrubber"
-                      >
-                        ⤢ 360° Studio
-                      </button>
-                      <button
-                        class="clinical-light-btn"
-                        type="button"
-                        data-toggle-light="canvas-lib-${ex.id}"
-                        title="Toggle Clinical White Ecorché / Dark Studio Background"
-                      >
-                        ☀️/🌙
-                      </button>
-                    </div>
-
-                    <div class="card-360-toolbar" role="group" aria-label="360° Camera Angles">
-                      <button type="button" class="mini-cam-btn active" data-cam-target="canvas-lib-${ex.id}" data-yaw="38" data-pitch="15">45°</button>
-                      <button type="button" class="mini-cam-btn" data-cam-target="canvas-lib-${ex.id}" data-yaw="0" data-pitch="10">Side</button>
-                      <button type="button" class="mini-cam-btn" data-cam-target="canvas-lib-${ex.id}" data-yaw="90" data-pitch="10">Front</button>
-                      <button type="button" class="mini-cam-btn" data-cam-target="canvas-lib-${ex.id}" data-yaw="270" data-pitch="10">Back</button>
-                      <button type="button" class="mini-cam-btn" data-spin-target="canvas-lib-${ex.id}">↻ 360°</button>
-                    </div>
-                  `}
+                  ${humanCardPosterHtml(ex, `data-open-studio="${ex.id}"`)}
                 </div>
 
                 <div class="cues-and-muscles">
-                  <div class="muscle-tags" aria-label="Target Muscles (Hover to Spotlight, Click to Filter)">
+                  <div class="muscle-tags" aria-label="Target muscles (click to filter)">
                     ${muscleBadgesHtml}
                   </div>
                   <ul class="form-cues-list" aria-label="Key Form Cues">
@@ -417,10 +303,6 @@ function libraryCardHtml(ex) {
 
 function renderExerciseLibrarySections() {
   if (!librarySectionsContainer) return;
-
-  if (window.PulseLift3D && window.PulseLift3D.destroyLibraryViewers) {
-    window.PulseLift3D.destroyLibraryViewers();
-  }
 
   const matchingExercises = EXERCISE_LIBRARY_DATA.filter(filterLibraryExercise);
   libraryPaging.bySection.clear();
@@ -483,29 +365,6 @@ function renderExerciseLibrarySections() {
     libraryMatchCountText.textContent = `Showing ${totalRendered} of ${EXERCISE_LIBRARY_DATA.length} exercises`;
   }
 
-  // Initialize 3D viewers for rendered library cards (using IntersectionObserver for 60 FPS across 165+ cards)
-  if (libraryCardObserver) {
-    libraryCardObserver.disconnect();
-  }
-
-  libraryCardObserver = null;
-  if (window.PulseLift3D) {
-    if ('IntersectionObserver' in window) {
-      libraryCardObserver = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              mountLibraryCardViewer(entry.target);
-            }
-          });
-        },
-        { rootMargin: '450px 0px' }
-      );
-    }
-    librarySectionsContainer
-      .querySelectorAll('canvas[data-library-viewer="true"]')
-      .forEach(observeLibraryCanvas);
-  }
 }
 
 function resetAllLibraryFilters() {
@@ -627,45 +486,6 @@ if (librarySectionsContainer) {
       return;
     }
 
-    const lightBtn = e.target.closest('[data-toggle-light]');
-    if (lightBtn) {
-      const targetId = lightBtn.getAttribute('data-toggle-light');
-      const canvasEl = document.getElementById(targetId);
-      const viewer = canvasEl && window.PulseLift3D ? window.PulseLift3D.getViewer(canvasEl) : null;
-      if (viewer) viewer.toggleClinicalLight();
-      return;
-    }
-
-    const camBtn = e.target.closest('[data-cam-target]');
-    if (camBtn) {
-      const targetId = camBtn.getAttribute('data-cam-target');
-      const yaw = Number(camBtn.getAttribute('data-yaw'));
-      const pitch = Number(camBtn.getAttribute('data-pitch'));
-      const canvasEl = document.getElementById(targetId);
-      const viewer = canvasEl && window.PulseLift3D ? window.PulseLift3D.getViewer(canvasEl) : null;
-      if (viewer) {
-        viewer.setCameraAngle(yaw, pitch);
-        const toolbar = camBtn.closest('.card-360-toolbar');
-        if (toolbar) {
-          toolbar.querySelectorAll('.mini-cam-btn').forEach((b) => b.classList.remove('active'));
-        }
-        camBtn.classList.add('active');
-      }
-      return;
-    }
-
-    const spinBtn = e.target.closest('[data-spin-target]');
-    if (spinBtn) {
-      const targetId = spinBtn.getAttribute('data-spin-target');
-      const canvasEl = document.getElementById(targetId);
-      const viewer = canvasEl && window.PulseLift3D ? window.PulseLift3D.getViewer(canvasEl) : null;
-      if (viewer) {
-        const spinning = viewer.toggleAutoSpin();
-        spinBtn.classList.toggle('active', spinning);
-      }
-      return;
-    }
-
     const musclePill = e.target.closest('[data-lib-card-muscle]');
     if (musclePill) {
       const mKey = musclePill.getAttribute('data-lib-card-muscle');
@@ -684,29 +504,5 @@ if (librarySectionsContainer) {
     }
   });
 
-  librarySectionsContainer.addEventListener('mouseover', (e) => {
-    const tag = e.target.closest('.muscle-tag[data-muscle-key]');
-    if (!tag) return;
-    const card = tag.closest('[data-lib-exercise]');
-    if (!card) return;
-    const exId = card.getAttribute('data-lib-exercise');
-    const canvasEl = document.getElementById(`canvas-lib-${exId}`);
-    const viewer = canvasEl && window.PulseLift3D ? window.PulseLift3D.getViewer(canvasEl) : null;
-    if (viewer) {
-      viewer.setSpotlightMuscle(tag.getAttribute('data-muscle-key'));
-    }
-  });
 
-  librarySectionsContainer.addEventListener('mouseout', (e) => {
-    const tag = e.target.closest('.muscle-tag[data-muscle-key]');
-    if (!tag) return;
-    const card = tag.closest('[data-lib-exercise]');
-    if (!card) return;
-    const exId = card.getAttribute('data-lib-exercise');
-    const canvasEl = document.getElementById(`canvas-lib-${exId}`);
-    const viewer = canvasEl && window.PulseLift3D ? window.PulseLift3D.getViewer(canvasEl) : null;
-    if (viewer) {
-      viewer.setSpotlightMuscle(null);
-    }
-  });
 }
