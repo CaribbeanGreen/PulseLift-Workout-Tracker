@@ -146,17 +146,17 @@ const EXERCISE_LIBRARY_DATA = [
     'Keep elbow angle fixed as you lower into a controlled stretch.',
     'Bring hands together above your collarbone by contracting the upper pecs.'
   ]),
-  makeEx('dumbbell', 'DB-12', 'db-crush-press', 'db-bench-press', 'Dumbbell', 'Dumbbell Squeeze (Hex) Press', '3 × 12–15 reps', 'Compound', 'Beginner', ['pecs', 'triceps'], ['frontDelts'], [
+  makeEx('dumbbell', 'DB-12', 'db-crush-press', 'db-crush-press', 'Dumbbell', 'Dumbbell Squeeze (Hex) Press', '3 × 12–15 reps', 'Compound', 'Beginner', ['pecs', 'triceps'], ['frontDelts'], [
     'Press two hexagonal dumbbells tightly against each other with neutral palms.',
     'Maintain constant inward crushing pressure as you lower to your sternum and press up.',
     'Maximizes peak inner-pectoral and tricep contraction throughout the entire rep.'
   ]),
-  makeEx('dumbbell', 'DB-13', 'db-pullover', 'db-chest-fly', 'Dumbbell', 'Dumbbell Bench Pullover', '3 × 10–12 reps', 'Compound', 'Intermediate', ['lats', 'pecs'], ['triceps', 'core'], [
+  makeEx('dumbbell', 'DB-13', 'db-pullover', 'db-pullover', 'Dumbbell', 'Dumbbell Bench Pullover', '3 × 10–12 reps', 'Compound', 'Intermediate', ['lats', 'pecs'], ['triceps', 'core'], [
     'Lie perpendicular or flat on the bench holding one dumbbell with both hands overhead.',
     'Keep a slight elbow bend and arc the weight backward behind your head for a lat/ribcage stretch.',
     'Pull the dumbbell back over your chest by driving with your lats and sternal pecs.'
   ]),
-  makeEx('dumbbell', 'DB-14', 'db-single-arm-row', 'bent-over-rows', 'Dumbbell', 'Single-Arm Tripod Dumbbell Row', '3 × 10–12 / arm', 'Compound', 'Beginner', ['lats', 'upperBack'], ['biceps', 'rearDelts', 'forearms'], [
+  makeEx('dumbbell', 'DB-14', 'db-single-arm-row', 'db-single-arm-row', 'Dumbbell', 'Single-Arm Tripod Dumbbell Row', '3 × 10–12 / arm', 'Compound', 'Beginner', ['lats', 'upperBack'], ['biceps', 'rearDelts', 'forearms'], [
     'Brace your non-working hand on a bench with a flat, horizontal back.',
     'Sweep the dumbbell backward toward your hip crease like starting a lawnmower.',
     'Avoid twisting the torso—let the scapula protract at the bottom and retract at the top.'
@@ -176,12 +176,12 @@ const EXERCISE_LIBRARY_DATA = [
     'Elevate your shoulders straight up toward your ears (slight upward-and-back angle).',
     'Hold peak trap contraction for 2 full seconds before lowering under control.'
   ]),
-  makeEx('dumbbell', 'DB-18', 'db-seated-ohp', 'overhead-press', 'Dumbbell', 'Seated Dumbbell Shoulder Press', '4 × 8–12 reps', 'Compound', 'Beginner', ['frontDelts', 'sideDelts'], ['triceps', 'upperBack'], [
+  makeEx('dumbbell', 'DB-18', 'db-seated-ohp', 'db-seated-ohp', 'Dumbbell', 'Seated Dumbbell Shoulder Press', '4 × 8–12 reps', 'Compound', 'Beginner', ['frontDelts', 'sideDelts'], ['triceps', 'upperBack'], [
     'Sit upright against an 80°–85° backrest with feet planted wide for stability.',
     'Lower dumbbells until handles reach ear/chin level with forearms vertical.',
     'Press smoothly overhead without clanging the weights together at the top.'
   ]),
-  makeEx('dumbbell', 'DB-19', 'db-arnold-press', 'overhead-press', 'Dumbbell', 'Dumbbell Arnold Press', '3 × 10–12 reps', 'Compound', 'Intermediate', ['frontDelts', 'sideDelts'], ['triceps', 'rearDelts'], [
+  makeEx('dumbbell', 'DB-19', 'db-arnold-press', 'db-arnold-press', 'Dumbbell', 'Dumbbell Arnold Press', '3 × 10–12 reps', 'Compound', 'Intermediate', ['frontDelts', 'sideDelts'], ['triceps', 'rearDelts'], [
     'Start at chin height with palms facing you (supinated) like the top of a bicep curl.',
     'Rotate palms outward 180° as you press the dumbbells overhead in one fluid motion.',
     'Reverse the rotation on the way down to hit all three heads of the deltoid.'
@@ -191,17 +191,17 @@ const EXERCISE_LIBRARY_DATA = [
     'Sweep arms outward in the scapular plane (30° forward) up to shoulder height.',
     'Lead with your elbows and lower slowly over 3 seconds for peak lateral delt tension.'
   ]),
-  makeEx('dumbbell', 'DB-21', 'db-rear-delt-fly', 'bent-over-rows', 'Dumbbell', 'Bent-Over Dumbbell Rear Delt Fly', '3 × 15–20 reps', 'Isolation', 'Beginner', ['rearDelts', 'upperBack'], ['sideDelts', 'lowerBack'], [
+  makeEx('dumbbell', 'DB-21', 'db-rear-delt-fly', 'db-rear-delt-fly', 'Dumbbell', 'Bent-Over Dumbbell Rear Delt Fly', '3 × 15–20 reps', 'Isolation', 'Beginner', ['rearDelts', 'upperBack'], ['sideDelts', 'lowerBack'], [
     'Hinge torso forward nearly parallel to the floor with a soft bend in the elbows.',
     'Sweep dumbbells wide out to the sides in a reverse-fly arc, leading with pinkies/elbows.',
     'Focus on isolating the posterior deltoids rather—avoid shrugging the upper traps.'
   ]),
-  makeEx('dumbbell', 'DB-22', 'db-front-raise', 'db-lateral-raise', 'Dumbbell', 'Alternating Dumbbell Front Raise', '3 × 12 / arm', 'Isolation', 'Beginner', ['frontDelts'], ['pecs', 'sideDelts', 'core'], [
+  makeEx('dumbbell', 'DB-22', 'db-front-raise', 'db-front-raise', 'Dumbbell', 'Alternating Dumbbell Front Raise', '3 × 12 / arm', 'Isolation', 'Beginner', ['frontDelts'], ['pecs', 'sideDelts', 'core'], [
     'Hold dumbbells in front of thighs with a neutral or pronated grip.',
     'Raise one arm straight forward to eye level without swinging your torso.',
     'Lower slowly under control before raising the opposite arm.'
   ]),
-  makeEx('dumbbell', 'DB-23', 'db-upright-row', 'shrug-upright', 'Dumbbell', 'Dumbbell Wide-Grip Upright Row', '3 × 10–12 reps', 'Compound', 'Intermediate', ['sideDelts', 'upperBack'], ['frontDelts', 'biceps', 'forearms'], [
+  makeEx('dumbbell', 'DB-23', 'db-upright-row', 'db-upright-row', 'Dumbbell', 'Dumbbell Wide-Grip Upright Row', '3 × 10–12 reps', 'Compound', 'Intermediate', ['sideDelts', 'upperBack'], ['frontDelts', 'biceps', 'forearms'], [
     'Hold dumbbells in front of thighs and pull elbows high and wide up to shoulder level.',
     'Keep the dumbbells slightly wider than shoulder-width for comfortable shoulder mechanics.',
     'Lower smoothly without letting shoulders slump forward.'
@@ -211,7 +211,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Supinate wrists (turn pinkies up) as you curl the dumbbells toward shoulders.',
     'Squeeze biceps hard at the top, then lower all the way to full elbow extension.'
   ]),
-  makeEx('dumbbell', 'DB-25', 'db-hammer-curl', 'db-bicep-curl', 'Dumbbell', 'Dumbbell Neutral-Grip Hammer Curl', '3 × 10–12 reps', 'Isolation', 'Beginner', ['biceps', 'forearms'], ['frontDelts'], [
+  makeEx('dumbbell', 'DB-25', 'db-hammer-curl', 'db-hammer-curl', 'Dumbbell', 'Dumbbell Neutral-Grip Hammer Curl', '3 × 10–12 reps', 'Isolation', 'Beginner', ['biceps', 'forearms'], ['frontDelts'], [
     'Keep palms facing each other (neutral thumbs-up grip) throughout the entire curl.',
     'Targets the brachialis and brachioradialis for upper-arm thickness and forearm strength.',
     'Pause briefly at the top and lower with zero body momentum.'
@@ -221,7 +221,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Places the long head of the biceps under a loaded stretch at the bottom of every rep.',
     'Curl up while keeping elbows pointed straight at the floor.'
   ]),
-  makeEx('dumbbell', 'DB-27', 'db-concentration-curl', 'db-bicep-curl', 'Dumbbell', 'Seated Dumbbell Concentration Curl', '3 × 12 / arm', 'Isolation', 'Beginner', ['biceps'], ['forearms'], [
+  makeEx('dumbbell', 'DB-27', 'db-concentration-curl', 'db-concentration-curl', 'Dumbbell', 'Seated Dumbbell Concentration Curl', '3 × 12 / arm', 'Isolation', 'Beginner', ['biceps'], ['forearms'], [
     'Sit on a bench and brace the back of your working upper arm against your inner thigh.',
     'Curl the dumbbell toward your face with strict isolation and zero shoulder involvement.',
     'Squeeze the bicep peak for 1 second at the top before lowering.'
@@ -241,12 +241,12 @@ const EXERCISE_LIBRARY_DATA = [
     'Lower the weight behind your head to maximally stretch the long head of the triceps.',
     'Extend elbows straight up to full lockout while keeping ribs braced.'
   ]),
-  makeEx('dumbbell', 'DB-31', 'db-skullcrusher', 'floor-press', 'Dumbbell', 'Lying Dumbbell Tricep Extension (Skullcrusher)', '3 × 10–12 reps', 'Isolation', 'Intermediate', ['triceps'], ['forearms'], [
+  makeEx('dumbbell', 'DB-31', 'db-skullcrusher', 'db-skullcrusher', 'Dumbbell', 'Lying Dumbbell Tricep Extension (Skullcrusher)', '3 × 10–12 reps', 'Isolation', 'Intermediate', ['triceps'], ['forearms'], [
     'Lie flat and hold a pair of dumbbells with neutral palms angled slightly back.',
     'Hinge only at the elbows to lower the bells beside your temples.',
     'Extend forearms back to lockout using pure tricep contraction.'
   ]),
-  makeEx('dumbbell', 'DB-32', 'db-tricep-kickback', 'bent-over-rows', 'Dumbbell', 'Dumbbell Tricep Kickback', '3 × 12–15 reps', 'Isolation', 'Beginner', ['triceps'], ['rearDelts'], [
+  makeEx('dumbbell', 'DB-32', 'db-tricep-kickback', 'db-tricep-kickback', 'Dumbbell', 'Dumbbell Tricep Kickback', '3 × 12–15 reps', 'Isolation', 'Beginner', ['triceps'], ['rearDelts'], [
     'Hinge torso forward and pin your upper arms parallel to your torso.',
     'Extend forearms straight back until elbows lock out completely.',
     'Squeeze the shortened tricep position for 1 full second before bending the elbow.'
@@ -271,7 +271,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Lean slightly forward and drive through the elevated heel without pushing off the back foot.',
     'Lower yourself back down over 2–3 seconds under strict single-leg control.'
   ]),
-  makeEx('dumbbell', 'DB-37', 'db-sumo-squat', 'goblet-squats', 'Dumbbell', 'Dumbbell Wide-Stance Sumo Squat', '3 × 12–15 reps', 'Compound', 'Beginner', ['glutes', 'quads'], ['hamstrings', 'core'], [
+  makeEx('dumbbell', 'DB-37', 'db-sumo-squat', 'db-sumo-squat', 'Dumbbell', 'Dumbbell Wide-Stance Sumo Squat', '3 × 12–15 reps', 'Compound', 'Beginner', ['glutes', 'quads'], ['hamstrings', 'core'], [
     'Take a wide stance with toes turned out 45° and hold a heavy dumbbell hanging between legs.',
     'Push knees wide in line with toes as you squat deep with a vertical torso.',
     'Squeeze glutes and inner thighs (adductors) on the way up.'
@@ -301,12 +301,12 @@ const EXERCISE_LIBRARY_DATA = [
     'Hike the dumbbells between your legs and snap hips to swing them straight overhead in one motion.',
     'High-output full-body conditioning combining a burpee, press, and double snatch.'
   ]),
-  makeEx('dumbbell', 'DB-43', 'db-russian-twist', 'core-decompression', 'Dumbbell', 'Weighted Dumbbell Russian Twist', '3 × 20 total reps', 'Core & Mobility', 'Beginner', ['core'], ['forearms'], [
+  makeEx('dumbbell', 'DB-43', 'db-russian-twist', 'db-russian-twist', 'Dumbbell', 'Weighted Dumbbell Russian Twist', '3 × 20 total reps', 'Core & Mobility', 'Beginner', ['core'], ['forearms'], [
     'Sit in a V-sit position with torso leaned back 45° and knees bent.',
     'Hold one dumbbell at chest height and rotate your ribcage side-to-side.',
     'Move from your obliques rather than just swinging your arms.'
   ]),
-  makeEx('dumbbell', 'DB-44', 'db-side-bend', 'other-farmers-carry', 'Dumbbell', 'Standing Dumbbell Oblique Side Bend', '3 × 15 / side', 'Isolation', 'Beginner', ['core'], ['forearms', 'lowerBack'], [
+  makeEx('dumbbell', 'DB-44', 'db-side-bend', 'db-side-bend', 'Dumbbell', 'Standing Dumbbell Oblique Side Bend', '3 × 15 / side', 'Isolation', 'Beginner', ['core'], ['forearms', 'lowerBack'], [
     'Hold a single dumbbell in one hand and stand tall with feet hip-width apart.',
     'Allow the dumbbell to slide down the outside of your thigh by laterally flexing your spine.',
     'Contract the opposite obliques and quadratus lumborum to pull your torso upright.'
@@ -325,12 +325,12 @@ const EXERCISE_LIBRARY_DATA = [
     'Take a 360° diaphragmatic breath and descend until hip crease passes below knees.',
     'Keep knees tracking over toes and drive chest and hips up together out of the hole.'
   ]),
-  makeEx('barbell', 'BB-02', 'bb-low-bar-squat', 'bb-back-squat', 'Barbell', 'Barbell Low-Bar Powerlifting Squat', '4 × 5 reps', 'Compound', 'Intermediate', ['glutes', 'quads', 'hamstrings'], ['lowerBack', 'core'], [
+  makeEx('barbell', 'BB-02', 'bb-low-bar-squat', 'bb-low-bar-squat', 'Barbell', 'Barbell Low-Bar Powerlifting Squat', '4 × 5 reps', 'Compound', 'Intermediate', ['glutes', 'quads', 'hamstrings'], ['lowerBack', 'core'], [
     'Shelf the barbell slightly lower across the rear deltoids with a proud, braced back.',
     'Sit hips further back with a slightly more inclined torso angle to recruit maximum posterior chain.',
     'Drive hips straight up out of the bottom while maintaining upper-back tightness.'
   ]),
-  makeEx('barbell', 'BB-03', 'bb-front-squat', 'bb-back-squat', 'Barbell', 'Barbell Clean-Grip Front Squat', '4 × 6–8 reps', 'Compound', 'Intermediate', ['quads', 'core'], ['glutes', 'upperBack'], [
+  makeEx('barbell', 'BB-03', 'bb-front-squat', 'bb-front-squat', 'Barbell', 'Barbell Clean-Grip Front Squat', '4 × 6–8 reps', 'Compound', 'Intermediate', ['quads', 'core'], ['glutes', 'upperBack'], [
     'Rack the barbell across your front deltoids with fingertips under the bar and elbows high.',
     'Maintain a vertical torso as you squat deep—high elbows prevent the bar from rolling forward.',
     'Places tremendous demand on the quadriceps and thoracic extensors.'
@@ -340,7 +340,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Squat deep until elbows pass between your knees while bracing your entire anterior core.',
     'Stand up powerfully—unmatched for upper-back, core, and quad ruggedness.'
   ]),
-  makeEx('barbell', 'BB-05', 'bb-box-squat', 'bb-back-squat', 'Barbell', 'Barbell Parallel Box Squat', '4 × 5–8 reps', 'Compound', 'Intermediate', ['glutes', 'hamstrings', 'quads'], ['lowerBack', 'core'], [
+  makeEx('barbell', 'BB-05', 'bb-box-squat', 'bb-box-squat', 'Barbell', 'Barbell Parallel Box Squat', '4 × 5–8 reps', 'Compound', 'Intermediate', ['glutes', 'hamstrings', 'quads'], ['lowerBack', 'core'], [
     'Sit hips back with vertical shins until you pause gently on a parallel box.',
     'Keep your core 100% braced on the box (do not rock or relax spinal tension).',
     'Explode upward from the dead-stop pause to build concentric starting strength.'
@@ -350,7 +350,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Descend into a full squat while keeping the bar stacked directly over your mid-foot.',
     'The ultimate test of ankle, hip, and thoracic mobility paired with full-body stability.'
   ]),
-  makeEx('barbell', 'BB-07', 'bb-hack-squat', 'bb-deadlift', 'Barbell', 'Barbell Behind-the-Back Hack Squat', '3 × 8–10 reps', 'Compound', 'Intermediate', ['quads'], ['glutes', 'forearms', 'core'], [
+  makeEx('barbell', 'BB-07', 'bb-hack-squat', 'bb-hack-squat', 'Barbell', 'Barbell Behind-the-Back Hack Squat', '3 × 8–10 reps', 'Compound', 'Intermediate', ['quads'], ['glutes', 'forearms', 'core'], [
     'Stand in front of the barbell and grip it behind your calves/hamstrings.',
     'Keep torso upright and drive knees forward as you pull the bar up the back of your legs.',
     'Old-school quad builder invented by George Hackenschmidt.'
@@ -370,22 +370,22 @@ const EXERCISE_LIBRARY_DATA = [
     'Push the floor away with your legs while keeping the bar dragging close up the shins.',
     'Lock out by driving hips into the bar and standing tall without hyperextending spine.'
   ]),
-  makeEx('barbell', 'BB-11', 'bb-sumo-deadlift', 'bb-deadlift', 'Barbell', 'Barbell Wide-Stance Sumo Deadlift', '3 × 5–6 reps', 'Compound', 'Advanced', ['glutes', 'quads', 'hamstrings'], ['lowerBack', 'forearms', 'upperBack'], [
+  makeEx('barbell', 'BB-11', 'bb-sumo-deadlift', 'bb-sumo-deadlift', 'Barbell', 'Barbell Wide-Stance Sumo Deadlift', '3 × 5–6 reps', 'Compound', 'Advanced', ['glutes', 'quads', 'hamstrings'], ['lowerBack', 'forearms', 'upperBack'], [
     'Take a wide stance with toes angled out 45° and grip the bar inside your knees.',
     'Wedge hips close to the bar with a tall chest and push knees wide.',
     'Drive the floor apart with your feet to lock out hips and knees simultaneously.'
   ]),
-  makeEx('barbell', 'BB-12', 'bb-rdl', 'rdls', 'Barbell', 'Barbell Romanian Deadlift (RDL)', '3 × 8–10 reps', 'Compound', 'Intermediate', ['hamstrings', 'glutes'], ['lowerBack', 'lats', 'forearms'], [
+  makeEx('barbell', 'BB-12', 'bb-rdl', 'bb-rdl', 'Barbell', 'Barbell Romanian Deadlift (RDL)', '3 × 8–10 reps', 'Compound', 'Intermediate', ['hamstrings', 'glutes'], ['lowerBack', 'lats', 'forearms'], [
     'Unrack at hip height, unlock knees 15°, and push hips straight backward.',
     'Keep lats engaged so the barbell slides directly along your thighs and upper shins.',
     'Reverse the movement as soon as your hips stop moving backward.'
   ]),
-  makeEx('barbell', 'BB-13', 'bb-stiff-leg-dl', 'bb-deadlift', 'Barbell', 'Barbell Stiff-Leg Deadlift', '3 × 8–10 reps', 'Compound', 'Intermediate', ['hamstrings', 'lowerBack'], ['glutes', 'forearms'], [
+  makeEx('barbell', 'BB-13', 'bb-stiff-leg-dl', 'bb-stiff-leg-dl', 'Barbell', 'Barbell Stiff-Leg Deadlift', '3 × 8–10 reps', 'Compound', 'Intermediate', ['hamstrings', 'lowerBack'], ['glutes', 'forearms'], [
     'Start each rep from the floor with legs nearly straight and hips high.',
     'Places maximum lengthen-range stretch on the hamstrings and spinal erectors.',
     'Maintain a braced neutral spine from floor to lockout.'
   ]),
-  makeEx('barbell', 'BB-14', 'bb-rack-pull', 'bb-deadlift', 'Barbell', 'Barbell Elevated Rack Pull', '3 × 6–8 reps', 'Compound', 'Intermediate', ['upperBack', 'lowerBack', 'glutes'], ['lats', 'forearms', 'hamstrings'], [
+  makeEx('barbell', 'BB-14', 'bb-rack-pull', 'bb-rack-pull', 'Barbell', 'Barbell Elevated Rack Pull', '3 × 6–8 reps', 'Compound', 'Intermediate', ['upperBack', 'lowerBack', 'glutes'], ['lats', 'forearms', 'hamstrings'], [
     'Set safety pins just below or above the kneecap inside a power rack.',
     'Pull the heavy barbell to full lockout, squeezing traps, lats, and glutes hard at the top.',
     'Builds tremendous upper-back thickness and lockout strength.'
@@ -400,7 +400,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Bridge hips up until knees, hips, and shoulders form a straight diagonal line.',
     'Shortened range of motion isolates the glutes with minimal quad involvement.'
   ]),
-  makeEx('barbell', 'BB-17', 'bb-good-morning', 'rdls', 'Barbell', 'Barbell Good Morning', '3 × 8–10 reps', 'Compound', 'Intermediate', ['hamstrings', 'lowerBack', 'glutes'], ['core', 'upperBack'], [
+  makeEx('barbell', 'BB-17', 'bb-good-morning', 'bb-good-morning', 'Barbell', 'Barbell Good Morning', '3 × 8–10 reps', 'Compound', 'Intermediate', ['hamstrings', 'lowerBack', 'glutes'], ['core', 'upperBack'], [
     'Place the barbell across your back-squat shelf and unlock knees slightly.',
     'Hinge hips far backward until your torso approaches 30°–45° above parallel.',
     'Drive hips forward to stand tall—strengthens the entire posterior chain for squats and deadlifts.'
@@ -425,7 +425,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Keep elbows tucked close to your ribs as you lower the bar to your lower chest.',
     'Press explosively to lockout for heavy compound tricep overload.'
   ]),
-  makeEx('barbell', 'BB-22', 'bb-floor-press', 'floor-press', 'Barbell', 'Barbell Floor Press', '3 × 6–8 reps', 'Compound', 'Intermediate', ['triceps', 'pecs'], ['frontDelts', 'core'], [
+  makeEx('barbell', 'BB-22', 'bb-floor-press', 'bb-floor-press', 'Barbell', 'Barbell Floor Press', '3 × 6–8 reps', 'Compound', 'Intermediate', ['triceps', 'pecs'], ['frontDelts', 'core'], [
     'Lie flat on the floor inside a rack and unrack the barbell over mid-chest.',
     'Lower until your triceps rest briefly on the floor to eliminate stretch-reflex momentum.',
     'Press powerfully to lockout to build raw mid-range and tricep pressing power.'
@@ -445,7 +445,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Pull the loaded sleeve up to your chest while squeezing shoulder blades together.',
     'Natural arc path provides constant tension across the entire mid-back and lats.'
   ]),
-  makeEx('barbell', 'BB-26', 'bb-shrug', 'shrug-upright', 'Barbell', 'Barbell Power Shrug', '4 × 10–15 reps', 'Isolation', 'Beginner', ['upperBack'], ['forearms', 'lowerBack'], [
+  makeEx('barbell', 'BB-26', 'bb-shrug', 'bb-shrug', 'Barbell', 'Barbell Power Shrug', '4 × 10–15 reps', 'Isolation', 'Beginner', ['upperBack'], ['forearms', 'lowerBack'], [
     'Hold a loaded barbell in front of thighs with a double-overhand or strapped grip.',
     'Shrug shoulders straight up toward your ears and pause 1 second at the top.',
     'Lower under control without rolling shoulders.'
@@ -460,22 +460,22 @@ const EXERCISE_LIBRARY_DATA = [
     'Use the leg drive impulse to launch the heavy barbell overhead to lockout.',
     'Lower back to the front rack under control to build total-body overhead power.'
   ]),
-  makeEx('barbell', 'BB-29', 'bb-upright-row', 'shrug-upright', 'Barbell', 'Barbell Shoulder-Width Upright Row', '3 × 10–12 reps', 'Compound', 'Intermediate', ['sideDelts', 'upperBack'], ['frontDelts', 'biceps', 'forearms'], [
+  makeEx('barbell', 'BB-29', 'bb-upright-row', 'bb-upright-row', 'Barbell', 'Barbell Shoulder-Width Upright Row', '3 × 10–12 reps', 'Compound', 'Intermediate', ['sideDelts', 'upperBack'], ['frontDelts', 'biceps', 'forearms'], [
     'Grip the barbell shoulder-width apart and pull elbows upward to shoulder level.',
     'Keep the bar close to your body and stop when upper arms are parallel to the floor.',
     'Targets the lateral deltoids and upper trapezius simultaneously.'
   ]),
-  makeEx('barbell', 'BB-30', 'bb-bicep-curl', 'db-bicep-curl', 'Barbell', 'Standing Barbell / EZ-Bar Bicep Curl', '3 × 8–12 reps', 'Isolation', 'Beginner', ['biceps'], ['forearms', 'frontDelts'], [
+  makeEx('barbell', 'BB-30', 'bb-bicep-curl', 'bb-bicep-curl', 'Barbell', 'Standing Barbell / EZ-Bar Bicep Curl', '3 × 8–12 reps', 'Isolation', 'Beginner', ['biceps'], ['forearms', 'frontDelts'], [
     'Grip the barbell or cambered EZ-bar at shoulder width with elbows pinned to your sides.',
     'Curl the bar in a smooth arc up to chest height without leaning your lower back.',
     'Lower slowly over 3 seconds to full extension.'
   ]),
-  makeEx('barbell', 'BB-31', 'bb-reverse-curl', 'db-bicep-curl', 'Barbell', 'Barbell Overhand Reverse Curl', '3 × 10–15 reps', 'Isolation', 'Beginner', ['forearms', 'biceps'], [], [
+  makeEx('barbell', 'BB-31', 'bb-reverse-curl', 'bb-reverse-curl', 'Barbell', 'Barbell Overhand Reverse Curl', '3 × 10–15 reps', 'Isolation', 'Beginner', ['forearms', 'biceps'], [], [
     'Take a pronated (palms-down) shoulder-width grip on the barbell.',
     'Curl the bar upward while keeping wrists straight and elbows tucked.',
     'Directly targets the brachioradialis and wrist extensors for thick forearms.'
   ]),
-  makeEx('barbell', 'BB-32', 'bb-skullcrusher', 'floor-press', 'Barbell', 'Barbell / EZ-Bar Lying Skullcrusher', '3 × 10–12 reps', 'Isolation', 'Intermediate', ['triceps'], ['forearms'], [
+  makeEx('barbell', 'BB-32', 'bb-skullcrusher', 'bb-skullcrusher', 'Barbell', 'Barbell / EZ-Bar Lying Skullcrusher', '3 × 10–12 reps', 'Isolation', 'Intermediate', ['triceps'], ['forearms'], [
     'Lie on a flat bench holding an EZ-bar or barbell angled slightly behind vertical.',
     'Lower the bar toward your forehead or just behind the crown of your head by bending elbows.',
     'Extend elbows back up without moving your upper arms.'
@@ -519,7 +519,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Hinge hips back, grip the handle, and break the handle in half to engage your lats.',
     'Stand tall by driving heels into the floor.'
   ]),
-  makeEx('kettlebell', 'KB-05', 'kb-single-leg-rdl', 'rdls', 'Kettlebell', 'Kettlebell Single-Leg RDL', '3 × 10 / leg', 'Compound', 'Intermediate', ['hamstrings', 'glutes'], ['core', 'lowerBack', 'forearms'], [
+  makeEx('kettlebell', 'KB-05', 'kb-single-leg-rdl', 'kb-single-leg-rdl', 'Kettlebell', 'Kettlebell Single-Leg RDL', '3 × 10 / leg', 'Compound', 'Intermediate', ['hamstrings', 'glutes'], ['core', 'lowerBack', 'forearms'], [
     'Hold the kettlebell in the hand opposite your standing leg.',
     'Hinge at the standing hip while reaching your free leg straight back in line with your torso.',
     'Return to standing by squeezing the glute and hamstring of the planted leg.'
@@ -604,7 +604,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Lower until your tricep touches the mat, then press vertically to lockout.',
     'Offset center of mass recruits extra wrist and shoulder stabilizers.'
   ]),
-  makeEx('kettlebell', 'KB-22', 'kb-horn-curl', 'db-bicep-curl', 'Kettlebell', 'Kettlebell Goblet Horn Bicep Curl', '3 × 12–15 reps', 'Isolation', 'Beginner', ['biceps', 'forearms'], ['core'], [
+  makeEx('kettlebell', 'KB-22', 'kb-horn-curl', 'kb-horn-curl', 'Kettlebell', 'Kettlebell Goblet Horn Bicep Curl', '3 × 12–15 reps', 'Isolation', 'Beginner', ['biceps', 'forearms'], ['core'], [
     'Grip the sides of the kettlebell handle (the horns) with both hands.',
     'Keep elbows pinned to your ribs as you curl the bell from thighs to chin.',
     'Lower slowly to a full bicep stretch.'
@@ -638,27 +638,27 @@ const EXERCISE_LIBRARY_DATA = [
     'Keep a straight line from head to heels—glutes and abs braced—as chest touches near the floor.',
     'Press all the way to protraction at the top without letting hips sag.'
   ]),
-  makeEx('bodyweight', 'BW-02', 'bw-diamond-pushup', 'bw-pushup', 'Bodyweight', 'Diamond (Close-Grip) Tricep Push-Ups', '3 × 10–15 reps', 'Compound', 'Intermediate', ['triceps', 'pecs'], ['frontDelts', 'core'], [
+  makeEx('bodyweight', 'BW-02', 'bw-diamond-pushup', 'bw-diamond-pushup', 'Bodyweight', 'Diamond (Close-Grip) Tricep Push-Ups', '3 × 10–15 reps', 'Compound', 'Intermediate', ['triceps', 'pecs'], ['frontDelts', 'core'], [
     'Place hands close together under your sternum forming a diamond shape with thumbs and index fingers.',
     'Lower your chest to your hands while keeping elbows tucked close to your ribs.',
     'Press up powerfully—one of the highest EMG activators for the triceps brachii.'
   ]),
-  makeEx('bodyweight', 'BW-03', 'bw-decline-pushup', 'bw-pushup', 'Bodyweight', 'Feet-Elevated Decline Push-Ups', '3 × 10–15 reps', 'Compound', 'Intermediate', ['pecs', 'frontDelts'], ['triceps', 'core'], [
+  makeEx('bodyweight', 'BW-03', 'bw-decline-pushup', 'bw-decline-pushup', 'Bodyweight', 'Feet-Elevated Decline Push-Ups', '3 × 10–15 reps', 'Compound', 'Intermediate', ['pecs', 'frontDelts'], ['triceps', 'core'], [
     'Elevate your feet on a bench or box and place hands shoulder-width on the floor.',
     'Shifts a greater percentage of bodyweight onto the upper pectorals and anterior deltoids.',
     'Keep core tight so your lower back never arches.'
   ]),
-  makeEx('bodyweight', 'BW-04', 'bw-wide-pushup', 'bw-pushup', 'Bodyweight', 'Wide-Grip Chest Push-Ups', '3 × 12–20 reps', 'Compound', 'Beginner', ['pecs'], ['frontDelts', 'triceps', 'core'], [
+  makeEx('bodyweight', 'BW-04', 'bw-wide-pushup', 'bw-wide-pushup', 'Bodyweight', 'Wide-Grip Chest Push-Ups', '3 × 12–20 reps', 'Compound', 'Beginner', ['pecs'], ['frontDelts', 'triceps', 'core'], [
     'Place hands wider than shoulder-width with fingers angled slightly outward.',
     'Lower chest deep between hands to emphasize outer pectoral stretch.',
     'Squeeze chest together as you press back to the top.'
   ]),
-  makeEx('bodyweight', 'BW-05', 'bw-archer-pushup', 'bw-pushup', 'Bodyweight', 'Archer Unilateral Push-Ups', '3 × 6–8 / side', 'Compound', 'Advanced', ['pecs', 'triceps', 'frontDelts'], ['core'], [
+  makeEx('bodyweight', 'BW-05', 'bw-archer-pushup', 'bw-archer-pushup', 'Bodyweight', 'Archer Unilateral Push-Ups', '3 × 6–8 / side', 'Compound', 'Advanced', ['pecs', 'triceps', 'frontDelts'], ['core'], [
     'Take a wide hand stance and shift your torso weight over one working arm while keeping the other arm straight.',
     'Press back up using primarily the loaded side—bridges the gap to one-arm push-ups.',
     'Alternate sides or complete all reps on one side first.'
   ]),
-  makeEx('bodyweight', 'BW-06', 'bw-pike-pushup', 'bw-pushup', 'Bodyweight', 'Pike Shoulder Push-Ups', '3 × 8–12 reps', 'Compound', 'Intermediate', ['frontDelts', 'sideDelts', 'triceps'], ['upperBack', 'core'], [
+  makeEx('bodyweight', 'BW-06', 'bw-pike-pushup', 'bw-pike-pushup', 'Bodyweight', 'Pike Shoulder Push-Ups', '3 × 8–12 reps', 'Compound', 'Intermediate', ['frontDelts', 'sideDelts', 'triceps'], ['upperBack', 'core'], [
     'Hike hips high into an inverted "V" pike position with hands shoulder-width apart.',
     'Lower the crown of your head forward between your hands to form a tripod.',
     'Press vertically back into the pike to build overhead pressing strength without weights.'
@@ -688,7 +688,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Joint-friendly shoulder position that heavily recruits lats, biceps, and brachioradialis.',
     'Control the eccentric lowering for 2–3 seconds.'
   ]),
-  makeEx('bodyweight', 'BW-12', 'bw-inverted-row', 'bent-over-rows', 'Bodyweight', 'Inverted Bodyweight Rows (Australian Pull-Ups)', '3 × 10–15 reps', 'Compound', 'Beginner', ['upperBack', 'lats'], ['rearDelts', 'biceps', 'core'], [
+  makeEx('bodyweight', 'BW-12', 'bw-inverted-row', 'bw-inverted-row', 'Bodyweight', 'Inverted Bodyweight Rows (Australian Pull-Ups)', '3 × 10–15 reps', 'Compound', 'Beginner', ['upperBack', 'lats'], ['rearDelts', 'biceps', 'core'], [
     'Hang underneath a waist-high bar or suspension straps with a rigid straight body line.',
     'Row your sternum to the bar while squeezing shoulder blades together.',
     'Walk feet further forward to increase difficulty or bend knees to scale down.'
@@ -758,27 +758,27 @@ const EXERCISE_LIBRARY_DATA = [
     'Breathe deeply into your lower ribs and allow gravity to lengthen the lumbar spine.',
     'Keep toes lightly touching the floor if needed to regulate grip intensity.'
   ]),
-  makeEx('bodyweight', 'BW-26', 'bw-hanging-leg-raise', 'core-spinal-hang', 'Bodyweight', 'Hanging Strict Leg & Knee Raises', '3 × 10–15 reps', 'Core & Mobility', 'Intermediate', ['core', 'forearms'], ['lats', 'quads'], [
+  makeEx('bodyweight', 'BW-26', 'bw-hanging-leg-raise', 'bw-hanging-leg-raise', 'Bodyweight', 'Hanging Strict Leg & Knee Raises', '3 × 10–15 reps', 'Core & Mobility', 'Intermediate', ['core', 'forearms'], ['lats', 'quads'], [
     'Hang from an overhead bar with shoulders active and body still (no swinging).',
     'Curl your pelvis upward (posterior pelvic tilt) as you raise legs to parallel or toes-to-bar.',
     'Lower slowly over 3 seconds to prevent momentum.'
   ]),
-  makeEx('bodyweight', 'BW-27', 'bw-rkc-plank', 'plank-rollout', 'Bodyweight', 'RKC High-Tension Forearm Plank & Side Plank', '3 × 45s hold', 'Core & Mobility', 'Beginner', ['core'], ['glutes', 'quads', 'frontDelts'], [
+  makeEx('bodyweight', 'BW-27', 'bw-rkc-plank', 'bw-rkc-plank', 'Bodyweight', 'RKC High-Tension Forearm Plank & Side Plank', '3 × 45s hold', 'Core & Mobility', 'Beginner', ['core'], ['glutes', 'quads', 'frontDelts'], [
     'Place forearms on the mat, lock quads and glutes tight, and pull elbows isotonically toward toes.',
     'Generates 3x more abdominal activation than a passive plank.',
     'Breathe shallowly behind a rock-solid abdominal wall.'
   ]),
-  makeEx('bodyweight', 'BW-28', 'bw-hollow-hold', 'core-decompression', 'Bodyweight', 'Gymnastics Hollow Body Hold & V-Ups', '3 × 30–45s', 'Core & Mobility', 'Intermediate', ['core'], ['quads'], [
+  makeEx('bodyweight', 'BW-28', 'bw-hollow-hold', 'bw-hollow-hold', 'Bodyweight', 'Gymnastics Hollow Body Hold & V-Ups', '3 × 30–45s', 'Core & Mobility', 'Intermediate', ['core'], ['quads'], [
     'Press your lower back flat into the floor mat with arms and straight legs extended off the ground.',
     'Maintain the banana-shaped hollow body tension without letting your lumbar spine arch off the mat.',
     'Foundational gymnastics core drill.'
   ]),
-  makeEx('bodyweight', 'BW-29', 'bw-bicycle-crunch', 'core-decompression', 'Bodyweight', 'Slow Tempo Bicycle Crunches', '3 × 20 total reps', 'Core & Mobility', 'Beginner', ['core'], ['quads'], [
+  makeEx('bodyweight', 'BW-29', 'bw-bicycle-crunch', 'bw-bicycle-crunch', 'Bodyweight', 'Slow Tempo Bicycle Crunches', '3 × 20 total reps', 'Core & Mobility', 'Beginner', ['core'], ['quads'], [
     'Lie supine with hands lightly behind ears and lift shoulder blades off the mat.',
     'Rotate your opposite shoulder toward the oncoming knee while fully extending the other leg.',
     'Pause 1 second on each rotation to fire internal and external obliques.'
   ]),
-  makeEx('bodyweight', 'BW-30', 'bw-superman-hold', 'plank-rollout', 'Bodyweight', 'Prone Superman Posterior Chain Hold', '3 × 12–15 reps', 'Core & Mobility', 'Beginner', ['lowerBack', 'glutes'], ['upperBack', 'hamstrings', 'rearDelts'], [
+  makeEx('bodyweight', 'BW-30', 'bw-superman-hold', 'bw-superman-hold', 'Bodyweight', 'Prone Superman Posterior Chain Hold', '3 × 12–15 reps', 'Core & Mobility', 'Beginner', ['lowerBack', 'glutes'], ['upperBack', 'hamstrings', 'rearDelts'], [
     'Lie face-down on the floor mat with arms extended overhead.',
     'Simultaneously lift chest, arms, and thighs slightly off the mat by contracting glutes and spinal erectors.',
     'Hold 2 seconds at the top with neck neutral (looking down at the mat).'

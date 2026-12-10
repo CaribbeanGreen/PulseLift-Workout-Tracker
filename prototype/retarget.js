@@ -322,7 +322,7 @@ function oldBox(name, c, hx, hy, hz) { // old renderer's drawFlatBox(centre, hal
 
 // ---- movement-specific settings ----
 // Grip per movement for handles that run left-right: 'over' (thumbs toward each other) or 'under' (thumbs out).
-const GRIP = { 'db-bicep-curl': 'under', 'bw-chinup': 'under', 'bb-yates-row': 'under' };
+const GRIP = { 'db-bicep-curl': 'under', 'bw-chinup': 'under', 'bb-yates-row': 'under', 'bb-bicep-curl': 'under' };
 // Pose fixes on top of the builders (old space). cable-pulldown: the stick figure stands with its hands up
 // at a cable; it is drawn as a tall-kneeling pulldown (hips over knees, shins flat behind).
 const POSE_FIX = {
@@ -464,6 +464,7 @@ function applyPose(poseId, repT) {
     const lateral = Math.abs(D.dot(latS)) > 0.7;
     for (const s of ['l', 'r']) {
       const h = hands[s];
+      if (p.pairDumbbells.one && p.pairDumbbells.one.toLowerCase() !== s) continue; // single-arm: the free hand stays empty
       h.G.add(clearance(h.G.clone().addScaledVector(D, -DB_HALF), h.G.clone().addScaledVector(D, DB_HALF), DB.head, caps, fwd));
       h.mode = 'grip'; h.D = D.clone();
       h.thumb = lateral ? other(s).G.clone().sub(h.G).multiplyScalar(GRIP[poseId] === 'under' ? -1 : 1) : headward.clone().add(fwd);
@@ -594,6 +595,7 @@ function placeProps(p, hands, held, fwd, up, P) {
   }
   if (p.pairDumbbells) {
     for (const [obj, h] of [[PROPS.dbL, hands.l], [PROPS.dbR, hands.r]]) {
+      if (!h.k) continue; // this hand holds nothing (single-arm movement)
       placeAlong(obj, h.Gact.clone().addScaledVector(h.k, -0.1), h.Gact.clone().addScaledVector(h.k, 0.1));
       obj.visible = true;
     }

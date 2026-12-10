@@ -147,9 +147,9 @@
   function hang(b, t, o) {
     const J = {};
     const grip = (b.ua + b.fa) * REACH + b.grip;
-    const knee = o.knee, hipFlex = o.hipFlex;
+    const knee = o.knee, hipFlex = o.hipFlex, ref = o.ref || o; // ref: the leg position that sets the bar height
     // bar high enough that the feet clear the floor by about 15 cm in the hang
-    const legDrop = b.th * Math.cos(hipFlex * D) + b.sh * Math.cos((knee - hipFlex) * D);
+    const legDrop = b.th * Math.cos(ref.hipFlex * D) + b.sh * Math.cos((ref.knee - ref.hipFlex) * D);
     const barY = Math.max(2.1, 0.15 + b.ankleH + legDrop + shoulderLine(b) + grip);
     const shY = lerp(barY - grip, barY - 0.17, t * o.pull);
     const lean = lerp(0, -12, t * o.pull);                      // trunk leans back as the chest comes up
@@ -858,6 +858,532 @@
     J.toeR = add(J.ankleR, v(0.03, 0.14, 0));
     for (const S of ['L', 'R']) armTo(J, S, add(J['shoulder' + S], v(0.32, -0.02, -side(S) * 0.12)), v(0, 1, 0)); // arms on the floor
     J.props = { flatExerciseMat: true };
+    return J;
+  };
+
+  /* ==== Step 7, batch 2 (10 December) ==== */
+
+  // Swap a pair of dumbbells for a barbell held in the same hands
+  function toBar(J) {
+    const p = J.props || {};
+    delete p.pairDumbbells;
+    p.barbell = { center: mix(J.wristL, J.wristR, 0.5), halfWidth: 0.8 };
+    J.props = p;
+    return J;
+  }
+  // Handle across the palm with the palm facing in: perpendicular to the forearm, in the side plane
+  const neutralAxis = (J) => norm(cross(norm(sub(J.wristL, J.elbowL)), v(0, 0, 1)));
+  // Seated on the end of a flat bench, feet flat on the floor in front. trunk: lean forward (deg).
+  function seat(J, b, o = {}) {
+    const P = v(0, BENCH_TOP + 0.09, 0);
+    const fr = torso(J, b, P, sag(o.trunk || 0), sag((o.trunk || 0) + 90), { head: o.head || -4 });
+    for (const S of ['L', 'R']) {
+      const s = side(S);
+      const ankle = feetFlat(J, b, S, b.th * 0.95 + 0.06, o.stance || 0.17, o.toeOut || 10);
+      J['knee' + S] = add(mix(J['hip' + S], ankle, 0.5), v(0.12, 0.05, -s * 0.03));
+    }
+    J.props = { bench: { x0: -0.45, x1: 0.15, top: BENCH_TOP, w: 0.15 } };
+    return fr;
+  }
+  // Push-up family. o: handW (hand half width), feetY (raised feet), handDrop (elbow bend, 0..1 of the way down),
+  // pole (elbow direction for the left arm), shift (sideways body shift at the bottom, archer).
+  function pushup(b, t, o) {
+    const J = {};
+    const A = v(0, (o.feetY || 0) + 0.12, 0);
+    const legL = (b.th + b.sh) * REACH, Lt = shoulderLine(b), L = legL + Lt;
+    const armTop = 0.035 + (b.ua + b.fa) * REACH;
+    const shY = lerp(armTop, o.low || 0.2, t);
+    const top = Math.asin(Math.min(0.99, (armTop - A.y) / L));
+    const th = Math.asin(Math.min(0.99, (shY - A.y) / L));
+    const dir = v(Math.cos(th), Math.sin(th), 0);
+    const hip = add(A, mul(dir, legL), v(0, 0, (o.shift || 0) * t));
+    const fr = torso(J, b, hip, dir, v(Math.sin(th), -Math.cos(th), 0), { head: 8 });
+    const handX = A.x + Math.cos(top) * L + (o.handFwd || 0);
+    for (const S of ['L', 'R']) {
+      const s = side(S);
+      const pole = o.pole ? v(o.pole.x, o.pole.y, -s * o.pole.z) : v(-0.55, 0.35, -s * 0.75);
+      armTo(J, S, v(handX, 0.03, -s * o.handW), pole);
+      J['ankle' + S] = v(A.x, A.y, -s * (o.feetW || 0.09));
+      J['knee' + S] = add(mix(J['hip' + S], J['ankle' + S], 0.5), v(0, -0.12, 0));
+      J['toe' + S] = add(J['ankle' + S], v(0.05, -0.11, 0));
+    }
+    J.props = { flatExerciseMat: true };
+    if (o.feetY) J.props.bench = { x0: A.x - 0.3, x1: A.x + 0.12, top: o.feetY, w: 0.16 };
+    void fr;
+    return J;
+  }
+
+  /* ---- Hammer curl: palms facing each other the whole way, upper arms still at the sides. */
+  MOTION['db-hammer-curl'] = (t, b) => {
+    const J = MOTION['db-bicep-curl'](t, b);
+    J.props.pairDumbbells.axis = neutralAxis(J);
+    return J;
+  };
+  /* ---- Barbell curl: underhand, hands about shoulder width; elbows stay at the sides, no hip swing. */
+  MOTION['bb-bicep-curl'] = (t, b) => toBar(MOTION['db-bicep-curl'](t, b));
+  /* ---- Reverse curl: as the barbell curl, with an overhand grip (knuckles up). */
+  MOTION['bb-reverse-curl'] = (t, b) => toBar(MOTION['db-bicep-curl'](t, b));
+  /* ---- Kettlebell horn curl: both hands on the horns, bell hanging below; curl to the chest, elbows still. */
+  MOTION['kb-horn-curl'] = (t, b) => {
+    const J = {};
+    const fr = stand(J, b, { stance: 0.13, toeOut: 6, shin: 1, knee: 18, trunk: 1, head: -4 });
+    for (const S of ['L', 'R']) arm(J, b, S, fr, { flex: lerp(6, 18, t), abd: -4, elbow: lerp(22, 135, t), grip: true });
+    const c = mix(J.wristL, J.wristR, 0.5);
+    for (const S of ['L', 'R']) J['wrist' + S] = add(c, mul(fr.left, side(S) * 0.045));
+    J.props.kettlebell = { pos: c };
+    return J;
+  };
+  /* ---- Concentration curl: seated on the bench end, feet wide, elbow braced against the inside of the thigh;
+     curl the dumbbell toward the shoulder without moving the upper arm. Free hand on the other thigh. */
+  MOTION['db-concentration-curl'] = (t, b) => {
+    const J = {};
+    const fr = seat(J, b, { trunk: 38, stance: 0.3, toeOut: 22, head: -14 });
+    arm(J, b, 'R', fr, { flex: 42, abd: -12, elbow: lerp(24, 135, t), grip: true });
+    armTo(J, 'L', add(mix(J.hipL, J.kneeL, 0.7), v(0, 0.1, 0)), v(-0.3, 0, -0.9));
+    J.props.pairDumbbells = { leftCenter: J.wristL, rightCenter: J.wristR, axis: v(0, 0, 1), one: 'R' };
+    return J;
+  };
+
+  /* ---- Push-up variants */
+  MOTION['bw-diamond-pushup'] = (t, b) => pushup(b, t, { handW: 0.06, pole: v(-0.9, 0.3, 0.2), low: 0.24 });
+  MOTION['bw-wide-pushup'] = (t, b) => pushup(b, t, { handW: b.shW + 0.24, pole: v(-0.2, 0.4, 0.95), low: 0.19 });
+  MOTION['bw-decline-pushup'] = (t, b) => pushup(b, t, { handW: b.shW + 0.07, feetY: 0.45, low: 0.28 });
+  /* ---- Archer push-up: hands very wide; lower toward one hand while the other arm stays long out to the side. */
+  MOTION['bw-archer-pushup'] = (t, b) => {
+    const J = pushup(b, t, { handW: b.shW + 0.34, pole: v(-0.3, 0.4, 0.9), low: 0.22, shift: -0.12 });
+    return J;
+  };
+  /* ---- Pike push-up: hips high in an upside-down V, hands a little wider than the shoulders; bend the elbows to
+     bring the top of the head toward the floor in front of the hands, then press back. */
+  MOTION['bw-pike-pushup'] = (t, b) => {
+    const J = {};
+    const A = v(0, 0.1, 0), legL = (b.th + b.sh) * REACH, Lt = shoulderLine(b);
+    const a = lerp(62, 57, t) * D;                              // legs: angle up from the floor
+    const hip = add(A, v(Math.cos(a) * legL, Math.sin(a) * legL, 0));
+    const beta = lerp(52, 74, t) * D;                           // trunk: angle down from level, hips -> head
+    const dir = v(Math.cos(beta), -Math.sin(beta), 0);
+    const fr = torso(J, b, hip, dir, v(-Math.sin(beta), -Math.cos(beta), 0), { head: -10 });
+    void fr;
+    const sh0 = add(add(A, v(Math.cos(62 * D) * legL, Math.sin(62 * D) * legL, 0)), mul(v(Math.cos(52 * D), -Math.sin(52 * D), 0), Lt));
+    for (const S of ['L', 'R']) {
+      const s = side(S);
+      armTo(J, S, v(sh0.x + 0.1, 0.03, -s * (b.shW + 0.06)), v(-0.6, 0.2, -s * 0.8));
+      J['ankle' + S] = v(A.x, A.y, -s * 0.12);
+      J['knee' + S] = add(mix(J['hip' + S], J['ankle' + S], 0.5), v(0.12, 0, 0));
+      J['toe' + S] = add(J['ankle' + S], v(0.1, -0.08, 0));
+    }
+    J.props = { flatExerciseMat: true };
+    return J;
+  };
+
+  /* ---- Squats */
+  /* Front squat: bar in the front rack on the shoulders, elbows high and pointing forward, torso upright. */
+  MOTION['bb-front-squat'] = (t, b) => {
+    const J = {};
+    const k = at([[0, { shin: 3, knee: 18, trunk: 3 }], [1, { shin: 34, knee: 118, trunk: 20 }]], t);
+    const fr = stand(J, b, { stance: 0.2, toeOut: 15, ...k, head: -4 });
+    const shC = mix(J.shoulderL, J.shoulderR, 0.5);
+    const bar = add(shC, mul(fr.fwd, 0.1), mul(fr.up, 0.05));
+    for (const S of ['L', 'R']) armTo(J, S, add(bar, mul(fr.left, side(S) * (b.shW + 0.02))), add(mul(fr.fwd, 1), mul(fr.up, 0.35), mul(fr.left, side(S) * 0.15)));
+    J.props.barbell = { center: bar, halfWidth: 0.8 };
+    return J;
+  };
+  /* Low-bar squat: bar lower on the back (across the rear shoulders), hands wider, more forward lean, hips back. */
+  MOTION['bb-low-bar-squat'] = (t, b) => {
+    const J = {};
+    const k = at([[0, { shin: 2, knee: 18, trunk: 8 }], [1, { shin: 24, knee: 108, trunk: 50 }]], t);
+    const fr = stand(J, b, { stance: 0.24, toeOut: 18, ...k, head: -16 });
+    const shC = mix(J.shoulderL, J.shoulderR, 0.5);
+    const bar = add(shC, mul(fr.fwd, -0.12), mul(fr.up, -0.02));
+    for (const S of ['L', 'R']) armTo(J, S, add(bar, mul(fr.left, side(S) * 0.34)), add(mul(fr.up, -1), mul(fr.fwd, -1.2)));
+    J.props.barbell = { center: bar, halfWidth: 0.8 };
+    return J;
+  };
+  /* Box squat: back squat sitting back onto a box at parallel, shins near vertical, pause, drive up. */
+  MOTION['bb-box-squat'] = (t, b) => {
+    const J = {};
+    const k = at([[0, { shin: 2, knee: 18, trunk: 5 }], [1, { shin: 12, knee: 98, trunk: 44 }]], t);
+    const fr = stand(J, b, { stance: 0.24, toeOut: 16, ...k, head: -12 });
+    const shC = mix(J.shoulderL, J.shoulderR, 0.5);
+    const bar = add(shC, mul(fr.fwd, -0.1), mul(fr.up, 0.05));
+    for (const S of ['L', 'R']) armTo(J, S, add(bar, mul(fr.left, side(S) * 0.4)), add(mul(fr.up, -1), mul(fr.fwd, -0.6)));
+    const low = standFrom(b, { shin: 12, knee: 98, x: 0 });
+    J.props.barbell = { center: bar, halfWidth: 0.8 };
+    J.props.bench = { x0: low.x - 0.3, x1: low.x + 0.06, top: low.y - 0.1, w: 0.22 };
+    return J;
+  };
+  /* Sumo squat: wide stance, toes well out, one dumbbell hanging between the legs from both hands, chest up. */
+  MOTION['db-sumo-squat'] = (t, b) => {
+    const J = {};
+    const k = at([[0, { shin: 2, knee: 18, trunk: 4 }], [1, { shin: 22, knee: 100, trunk: 16 }]], t);
+    const fr = stand(J, b, { stance: 0.34, toeOut: 34, ...k, head: -4 });
+    const shC = mix(J.shoulderL, J.shoulderR, 0.5);
+    const hand = add(shC, v(0.03, -armReach(b) * 0.97, 0));
+    for (const S of ['L', 'R']) armTo(J, S, add(hand, mul(fr.left, side(S) * 0.05)), v(-1, 0, -side(S) * 0.3));
+    J.props.gobletDumbbell = { top: add(hand, v(0, 0.02, 0)), bottom: add(hand, v(0, -0.25, 0)) };
+    return J;
+  };
+  /* Hack squat (barbell): bar held behind the legs, arms long; squat down keeping the chest up, bar close. */
+  MOTION['bb-hack-squat'] = (t, b) => {
+    const J = {};
+    const k = at([[0, { shin: 2, knee: 18, trunk: 4 }], [1, { shin: 26, knee: 100, trunk: 24 }]], t);
+    stand(J, b, { stance: 0.16, toeOut: 10, ...k, head: -6 });
+    const shY = (J.shoulderL.y + J.shoulderR.y) / 2;
+    const bar = v(J.pelvis.x - 0.15, shY - armReach(b) * 0.98, 0);
+    for (const S of ['L', 'R']) armTo(J, S, add(bar, v(0, 0, -side(S) * (b.shW + 0.06))), v(1, 0, -side(S) * 0.2));
+    J.props.barbell = { center: bar, halfWidth: 0.8 };
+    return J;
+  };
+
+  /* ---- Deadlift and hinge variants */
+  /* Sumo deadlift: very wide stance, toes out, hands inside the knees, hips closer to the bar, torso more upright. */
+  MOTION['bb-sumo-deadlift'] = (t, b) => {
+    const J = {};
+    const k = at([[0, { shin: 4, knee: 26, trunk: 0 }], [1, { shin: 14, knee: 92, trunk: 46 }]], t);
+    stand(J, b, { stance: 0.33, toeOut: 34, ...k, head: lerp(0, -14, t) });
+    const shY = (J.shoulderL.y + J.shoulderR.y) / 2;
+    const bar = v(lerp(0.1, 0.12, t), Math.max(0.225, shY - armReach(b) * 0.99), 0);
+    for (const S of ['L', 'R']) armTo(J, S, add(bar, v(0, 0, -side(S) * 0.17)), v(-1, 0, -side(S) * 0.1));
+    J.props.barbell = { center: bar, halfWidth: 0.8 };
+    return J;
+  };
+  /* Stiff-leg deadlift: knees soft and fixed, hinge far forward with a flat back, bar close to the legs. */
+  MOTION['bb-stiff-leg-dl'] = (t, b) => {
+    const J = {};
+    const k = at([[0, { shin: 0, knee: 18, trunk: 0 }], [1, { shin: 2, knee: 20, trunk: 82 }]], t);
+    stand(J, b, { stance: 0.12, toeOut: 6, ...k, head: lerp(0, -24, t) });
+    for (const S of ['L', 'R']) {
+      const s = side(S), sh = J['shoulder' + S];
+      armTo(J, S, v(sh.x + 0.03, sh.y - armReach(b), -s * (b.shW + 0.04)), v(-1, 0, -s * 0.2));
+    }
+    return toBar(J);
+  };
+  /* Barbell RDL: the dumbbell RDL with a bar sliding down the thighs. */
+  MOTION['bb-rdl'] = (t, b) => {
+    const J = MOTION['rdls'](t, b);
+    for (const S of ['L', 'R']) J['wrist' + S] = v(J['wrist' + S].x, J['wrist' + S].y, -side(S) * (b.shW + 0.04));
+    return toBar(J);
+  };
+  /* Rack pull: a deadlift from a bar set just below the knees to standing tall. */
+  MOTION['bb-rack-pull'] = (t, b) => MOTION['bb-deadlift'](t * 0.5, b);
+  /* Good morning: bar on the upper back, soft knees, push the hips back and lower the chest toward level. */
+  MOTION['bb-good-morning'] = (t, b) => {
+    const J = {};
+    const k = at([[0, { shin: 0, knee: 18, trunk: 2 }], [1, { shin: 3, knee: 26, trunk: 72 }]], t);
+    const fr = stand(J, b, { stance: 0.15, toeOut: 8, ...k, head: lerp(-6, -24, t) });
+    const shC = mix(J.shoulderL, J.shoulderR, 0.5);
+    const bar = add(shC, mul(fr.fwd, -0.1), mul(fr.up, 0.05));
+    for (const S of ['L', 'R']) armTo(J, S, add(bar, mul(fr.left, side(S) * 0.4)), add(mul(fr.up, -1), mul(fr.fwd, -0.6)));
+    J.props.barbell = { center: bar, halfWidth: 0.8 };
+    return J;
+  };
+  /* Kettlebell single-leg RDL: one bell in the hand opposite the standing leg. */
+  MOTION['kb-single-leg-rdl'] = (t, b) => {
+    const J = MOTION['db-single-leg-rdl'](t, b);
+    delete J.props.pairDumbbells;
+    J.props.kettlebell = { pos: J.wristR };
+    return J;
+  };
+
+  /* ---- Rows and rear delts */
+  /* Single-arm dumbbell row: free hand braced on a bench, feet wide, back flat; row to the hip, elbow close. */
+  MOTION['db-single-arm-row'] = (t, b) => {
+    const J = {};
+    const fr = stand(J, b, { stance: 0.2, toeOut: 10, shin: 20, knee: 58, trunk: 78, head: -24 });
+    const shR = J.shoulderR, shL = J.shoulderL;
+    const hangP = v(shR.x + 0.03, shR.y - armReach(b), shR.z);
+    const rowP = add(shR, mul(fr.up, -0.2), mul(fr.fwd, 0.1), mul(fr.left, -0.13));
+    armTo(J, 'R', mix(hangP, rowP, t), add(mul(fr.fwd, -1), mul(fr.left, -0.35)));
+    const benchTop = Math.max(0.3, shL.y - (b.ua + b.fa) * REACH + 0.02);
+    armTo(J, 'L', v(shL.x + 0.06, benchTop + 0.02, shL.z), v(-1, 0, -0.3));
+    J.props.pairDumbbells = { leftCenter: J.wristL, rightCenter: J.wristR, axis: v(1, 0, 0), one: 'R' };
+    J.props.bench = { x0: shL.x - 0.3, x1: shL.x + 0.35, top: benchTop, w: 0.16 };
+    return J;
+  };
+  /* Rear delt fly: hinged with a flat back, soft elbows; raise the dumbbells out to the sides to shoulder height,
+     squeezing the shoulder blades, then lower slowly. */
+  MOTION['db-rear-delt-fly'] = (t, b) => {
+    const J = {};
+    const fr = stand(J, b, { stance: 0.14, toeOut: 6, shin: 8, knee: 32, trunk: 62, head: -20 });
+    for (const S of ['L', 'R']) {
+      const s = side(S), sh = J['shoulder' + S];
+      const ang = lerp(6, 80, t) * D;                       // from hanging to out at shoulder height
+      const out = mul(fr.left, s * Math.sin(ang)), down = v(0, -Math.cos(ang), 0);
+      armTo(J, S, add(sh, mul(add(out, down), armReach(b) * 0.95)), add(v(0, 1, 0), mul(fr.left, s * 0.2)));
+    }
+    J.props.pairDumbbells = { leftCenter: J.wristL, rightCenter: J.wristR, axis: v(1, 0, 0) };
+    return J;
+  };
+  /* Triceps kickback: hinged, upper arm pinned along the side parallel to the torso; straighten the elbow to push
+     the dumbbell back, then return to 90 degrees. */
+  MOTION['db-tricep-kickback'] = (t, b) => {
+    const J = {};
+    const fr = stand(J, b, { stance: 0.14, toeOut: 6, shin: 8, knee: 30, trunk: 60, head: -20 });
+    for (const S of ['L', 'R']) arm(J, b, S, fr, { flex: -6, abd: 9, elbow: lerp(95, 22, t), grip: true });
+    J.props.pairDumbbells = { leftCenter: J.wristL, rightCenter: J.wristR, axis: neutralAxis(J) };
+    return J;
+  };
+  /* Inverted row: under a bar at hip height, heels on the floor, body straight; pull the chest to the bar. */
+  MOTION['bw-inverted-row'] = (t, b) => {
+    const J = {};
+    const barY = 0.92, grip = armReach(b);
+    const A = v(1.3, b.ankleH, 0), legL = (b.th + b.sh) * REACH, L = legL + shoulderLine(b);
+    const shY = lerp(barY - grip * 0.99, barY - b.chest - 0.06, t);
+    const th = Math.asin((shY - A.y) / L);
+    const dir = v(-Math.cos(th), Math.sin(th), 0);
+    const hip = add(A, mul(dir, legL));
+    torso(J, b, hip, dir, v(Math.sin(th), Math.cos(th), 0), { head: -6 });
+    for (const S of ['L', 'R']) {
+      const s = side(S);
+      armTo(J, S, v(-0.02, barY, -s * b.shW * 1.3), v(0.3, -1, -s * 0.5));
+      J['ankle' + S] = v(A.x, A.y, -s * 0.1);
+      J['knee' + S] = add(mix(J['hip' + S], J['ankle' + S], 0.5), v(0, 0.12, 0));
+      J['toe' + S] = add(J['ankle' + S], v(0.05, 0.13, 0));
+    }
+    J.props = { pullUpBar: true };
+    return J;
+  };
+
+  /* ---- Shoulders and traps */
+  /* Front raise (alternating): one arm rises forward to shoulder height, soft elbow, overhand; the other waits. */
+  MOTION['db-front-raise'] = (t, b) => {
+    const J = {};
+    const fr = stand(J, b, { stance: 0.13, toeOut: 6, shin: 1, knee: 18, trunk: 2, head: -4 });
+    arm(J, b, 'L', fr, { flex: lerp(10, 88, t), abd: 6, elbow: 22, grip: true });
+    arm(J, b, 'R', fr, { flex: 10, abd: 6, elbow: 22, grip: true });
+    J.props.pairDumbbells = { leftCenter: J.wristL, rightCenter: J.wristR, axis: v(0, 0, 1) };
+    return J;
+  };
+  /* Arnold press: start with the dumbbells in front of the face, palms toward you, elbows forward; turn the palms
+     out as the elbows open, and press overhead. */
+  MOTION['db-arnold-press'] = (t, b) => {
+    const J = {};
+    const fr = stand(J, b, { stance: 0.15, toeOut: 8, shin: 1, knee: 18, trunk: lerp(-1, 1, t), head: -4 });
+    for (const S of ['L', 'R']) {
+      const s = side(S), sh = J['shoulder' + S];
+      const low = add(sh, mul(fr.up, 0.14), mul(fr.fwd, 0.17), mul(fr.left, -s * 0.06));
+      const top = add(sh, mul(fr.up, armReach(b) * 0.99), mul(fr.left, -s * 0.03));
+      const pole = add(mul(fr.fwd, lerp(1, 0.1, t)), mul(fr.left, s * lerp(0.15, 1, t)), mul(fr.up, -0.4));
+      armTo(J, S, mix(low, top, smooth(t)), pole);
+    }
+    J.props.pairDumbbells = { leftCenter: J.wristL, rightCenter: J.wristR, axis: v(0, 0, 1) };
+    return J;
+  };
+  /* Seated dumbbell press: sitting tall on the bench end, feet planted, press from the shoulders to overhead. */
+  MOTION['db-seated-ohp'] = (t, b) => {
+    const J = {};
+    const fr = seat(J, b, { trunk: lerp(-2, 0, t), head: lerp(-4, 2, t) });
+    for (const S of ['L', 'R']) {
+      const s = side(S), sh = J['shoulder' + S];
+      const rack = add(sh, mul(fr.up, 0.11), mul(fr.fwd, 0.07), mul(fr.left, s * 0.06));
+      const top = add(sh, mul(fr.up, armReach(b) * 0.99), mul(fr.left, -s * 0.03));
+      armTo(J, S, mix(rack, top, t), add(mul(fr.left, s), mul(fr.fwd, 0.35), mul(fr.up, -0.5)));
+    }
+    J.props.pairDumbbells = { leftCenter: J.wristL, rightCenter: J.wristR, axis: v(0, 0, 1) };
+    return J;
+  };
+  /* Upright row: from the thighs, lead with the elbows and lift the weights close to the body to lower-chest
+     height, elbows up and out above the hands; stop below shoulder height. */
+  function uprightRow(J, b, fr, t, half) {
+    for (const S of ['L', 'R']) {
+      const s = side(S), sh = J['shoulder' + S];
+      const low = add(sh, mul(fr.up, -armReach(b) * 0.97), mul(fr.fwd, 0.1), mul(fr.left, -s * (b.shW - half)));
+      const high = add(J.neck, mul(fr.up, -0.21), mul(fr.fwd, b.chest + 0.04), mul(fr.left, s * half));
+      armTo(J, S, mix(low, high, t), add(mul(fr.left, s), mul(fr.up, lerp(0, 0.9, t)), mul(fr.fwd, -0.2)));
+    }
+  }
+  MOTION['db-upright-row'] = (t, b) => {
+    const J = {};
+    const fr = stand(J, b, { stance: 0.14, toeOut: 6, shin: 1, knee: 18, trunk: 2, head: -4 });
+    uprightRow(J, b, fr, t, 0.13);
+    J.props.pairDumbbells = { leftCenter: J.wristL, rightCenter: J.wristR, axis: v(0, 0, 1) };
+    return J;
+  };
+  MOTION['bb-upright-row'] = (t, b) => {
+    const J = {};
+    const fr = stand(J, b, { stance: 0.14, toeOut: 6, shin: 1, knee: 18, trunk: 2, head: -4 });
+    uprightRow(J, b, fr, t, 0.15);
+    return toBar(J);
+  };
+  /* Barbell shrug: bar in front of the thighs on long arms, hands just outside the hips; shoulders straight up. */
+  MOTION['bb-shrug'] = (t, b) => {
+    const J = {};
+    const fr = stand(J, b, { stance: 0.14, toeOut: 6, shin: 1, knee: 18, trunk: 3, head: -4 });
+    for (const S of ['L', 'R']) {
+      const s = side(S), sh = J['shoulder' + S];
+      armTo(J, S, add(sh, mul(fr.up, -armReach(b) * 0.98 + 0.06 * t), mul(fr.fwd, 0.1), mul(fr.left, s * 0.02)), v(-1, 0, -s * 0.3));
+    }
+    J.shrug = 14 * t;
+    return toBar(J);
+  };
+
+  /* ---- Lying triceps and chest */
+  /* Lying dumbbell triceps extension: on the bench, upper arms angled slightly back from vertical and still; bend
+     only the elbows to lower the dumbbells beside the head, palms facing, then straighten. */
+  MOTION['db-skullcrusher'] = (t, b) => {
+    const J = {};
+    const fr = onBench(J, b);
+    for (const S of ['L', 'R']) arm(J, b, S, fr, { flex: 102, abd: 4, elbow: lerp(22, 112, t), grip: true });
+    J.props.pairDumbbells = { leftCenter: J.wristL, rightCenter: J.wristR, axis: neutralAxis(J) };
+    return J;
+  };
+  /* Barbell skullcrusher: as above with a bar, hands about shoulder width, lowered toward the forehead. */
+  MOTION['bb-skullcrusher'] = (t, b) => {
+    const J = {};
+    const fr = onBench(J, b);
+    for (const S of ['L', 'R']) arm(J, b, S, fr, { flex: 100, abd: -2, elbow: lerp(22, 108, t), grip: true });
+    return toBar(J);
+  };
+  /* Barbell floor press: lying on the floor, bar lowered until the upper arms touch the floor, then pressed. */
+  MOTION['bb-floor-press'] = (t, b) => {
+    const J = MOTION['floor-press'](t, b);
+    for (const S of ['L', 'R']) J['wrist' + S] = v(J['wrist' + S].x, J['wrist' + S].y, -side(S) * b.shW * 1.35);
+    return toBar(J);
+  };
+  /* Squeeze (crush) press: dumbbells pressed hard together over the chest the whole time, lowered to the
+     sternum and pressed back up. */
+  MOTION['db-crush-press'] = (t, b) => {
+    const J = {};
+    onBench(J, b);
+    const sh = J.shoulderL, armLen = armReach(b);
+    for (const S of ['L', 'R']) {
+      const s = side(S);
+      const top = v(sh.x + 0.04, sh.y + armLen * 0.97, -s * 0.075);
+      const low = v(sh.x + 0.17, sh.y + b.chest + 0.07, -s * 0.075);
+      armTo(J, S, mix(top, low, smooth(t)), v(0.5, -0.5, -s * 0.6));
+    }
+    J.props.pairDumbbells = { leftCenter: J.wristL, rightCenter: J.wristR, axis: v(1, 0, 0) };
+    return J;
+  };
+  /* Dumbbell pullover: lying on the bench, one dumbbell held over the chest by the top plate on almost straight
+     arms; lower it in an arc behind the head until the arms are beside the ears, then pull back over the chest. */
+  MOTION['db-pullover'] = (t, b) => {
+    const J = {};
+    const fr = onBench(J, b);
+    for (const S of ['L', 'R']) arm(J, b, S, fr, { flex: lerp(78, 168, t), abd: -8, elbow: 26, grip: true });
+    const hand = mix(J.wristL, J.wristR, 0.5);
+    for (const S of ['L', 'R']) J['wrist' + S] = add(hand, v(0, 0, -side(S) * 0.06));
+    J.props.gobletDumbbell = { top: add(hand, v(0, 0.02, 0)), bottom: add(hand, v(0, -0.25, 0)) };
+    return J;
+  };
+
+  /* ---- Core */
+  /* Russian twist: sitting on the floor leaning back about 45 degrees, knees bent, heels down, one dumbbell held
+     upright at the chest; turn the shoulders side to side, the hips stay square. */
+  MOTION['db-russian-twist'] = (t, b) => {
+    const J = {};
+    const P = v(0, 0.1, 0), rotA = lerp(-34, 34, t);
+    const up = sag(-42), fwd0 = sag(48);
+    const fwd = rot(fwd0, norm(up), rotA);
+    const fr = torso(J, b, P, up, fwd, { head: 18 });
+    J.hipL = add(P, v(0, 0, -b.hipW)); J.hipR = add(P, v(0, 0, b.hipW));    // hips stay square
+    for (const S of ['L', 'R']) {
+      const s = side(S);
+      const ankle = feetFlat(J, b, S, 0.44, 0.12, 8);
+      J['knee' + S] = add(mix(J['hip' + S], ankle, 0.5), v(0.05, 0.2, 0));
+    }
+    const cup = gobletHold(J, b, fr, 0.02);
+    J.props = { flatExerciseMat: true, gobletDumbbell: { top: add(cup, mul(fr.up, 0.02)), bottom: add(cup, mul(fr.up, -0.25)) } };
+    return J;
+  };
+  /* Hollow hold to V-up: lying on the back with the low back pressed down, shoulders and legs off the floor and
+     arms overhead; fold up until the hands reach toward the shins, then lower back to the hollow. */
+  MOTION['bw-hollow-hold'] = (t, b) => {
+    const J = {};
+    const P = v(0, b.back * 0.85, 0);
+    const a = lerp(14, 52, t) * D, l = lerp(16, 58, t) * D;      // torso and legs, angle up from the floor
+    const up = v(-Math.cos(a), Math.sin(a), 0);
+    const fr = torso(J, b, P, up, v(Math.sin(a), Math.cos(a), 0), { head: 12 });
+    const legDir = v(Math.cos(l), Math.sin(l), 0);
+    for (const S of ['L', 'R']) {
+      const s = side(S), hip = J['hip' + S];
+      J['ankle' + S] = add(hip, mul(legDir, (b.th + b.sh) * REACH));
+      J['knee' + S] = add(mix(hip, J['ankle' + S], 0.5), mul(v(-Math.sin(l), Math.cos(l), 0), 0.12));
+      J['toe' + S] = add(J['ankle' + S], mul(legDir, b.foot * 0.9));
+      const over = add(J['shoulder' + S], mul(up, armReach(b) * 0.95), v(0, 0, -s * 0.03));
+      const toShin = add(mix(J['knee' + S], J['ankle' + S], 0.4), v(0, 0.1, -s * 0.04));
+      armTo(J, S, mix(over, toShin, smooth(t)), v(0, -1, -s * 0.5));
+      void fr;
+    }
+    J.props = { flatExerciseMat: true };
+    return J;
+  };
+  /* Bicycle crunch: lying, hands lightly behind the head, shoulders off the floor; bring one knee in while the other
+     leg reaches long, turning the opposite elbow toward the bent knee, then switch. */
+  MOTION['bw-bicycle-crunch'] = (t, b) => {
+    const J = {};
+    const P = v(0, b.back * 0.85, 0), a = 22 * D, twist = lerp(24, -24, t);
+    const up = v(-Math.cos(a), Math.sin(a), 0);
+    const fr = torso(J, b, P, up, rot(v(Math.sin(a), Math.cos(a), 0), norm(up), twist), { head: 14 });
+    J.hipL = add(P, v(0, 0, -b.hipW)); J.hipR = add(P, v(0, 0, b.hipW));
+    for (const S of ['L', 'R']) {
+      const s = side(S), hip = J['hip' + S];
+      const bent = S === 'L' ? 1 - t : t;
+      const kneeIn = add(hip, v(b.th * 0.55, b.th * 0.8, 0)), kneeOut = add(hip, v(b.th * 0.97, 0.12, 0));
+      const kneeP = mix(kneeOut, kneeIn, bent);
+      const ankle = mix(add(kneeOut, v(b.sh * 0.96, 0.08, 0)), add(kneeIn, v(b.sh * 0.6, -b.sh * 0.55, 0)), bent);
+      J['ankle' + S] = ankle;
+      J['knee' + S] = add(mix(hip, ankle, 0.5), mul(norm(sub(kneeP, mix(hip, ankle, 0.5))), 0.12));
+      J['toe' + S] = add(ankle, v(0.12, 0.06, 0));
+      armTo(J, S, add(J.head, mul(fr.left, s * 0.09), mul(fr.up, -0.06), mul(fr.fwd, -0.04)), add(mul(fr.left, s), mul(fr.fwd, 0.4)));
+    }
+    J.props = { flatExerciseMat: true };
+    return J;
+  };
+  /* Hanging leg raise: from a dead hang, lift the legs (knees soft) to hip height or higher without swinging. */
+  MOTION['bw-hanging-leg-raise'] = (t, b) => hang(b, t, { pull: 0, knee: lerp(22, 28, t), hipFlex: lerp(6, 96, t), ref: { knee: 22, hipFlex: 6 } });
+  /* Forearm plank: elbows under the shoulders, forearms flat, body in one straight line, glutes and abs tight. */
+  MOTION['bw-rkc-plank'] = (t, b) => {
+    const J = {};
+    const A = v(0, 0.12, 0), legL = (b.th + b.sh) * REACH, L = legL + shoulderLine(b);
+    const shY = 0.04 + b.ua * 0.97 + 0.004 * Math.sin(Math.PI * t);
+    const th = Math.asin((shY - A.y) / L), dir = v(Math.cos(th), Math.sin(th), 0);
+    const hip = add(A, mul(dir, legL));
+    torso(J, b, hip, dir, v(Math.sin(th), -Math.cos(th), 0), { head: 6 });
+    for (const S of ['L', 'R']) {
+      const s = side(S), sh = J['shoulder' + S];
+      const elbow = v(sh.x + 0.02, 0.04, sh.z);
+      J['elbow' + S] = add(elbow, v(0, -0.05, 0));
+      J['wrist' + S] = v(elbow.x + b.fa * 0.98, 0.04, -s * (b.shW - 0.06));
+      J['ankle' + S] = v(A.x, A.y, -s * 0.08);
+      J['knee' + S] = add(mix(J['hip' + S], J['ankle' + S], 0.5), v(0, -0.12, 0));
+      J['toe' + S] = add(J['ankle' + S], v(0.05, -0.11, 0));
+    }
+    J.props = { flatExerciseMat: true };
+    return J;
+  };
+  /* Superman: face down, arms long overhead; lift the arms, chest and legs a little off the floor and hold. */
+  MOTION['bw-superman-hold'] = (t, b) => {
+    const J = {};
+    const P = v(0, b.back * 0.9, 0), a = lerp(2, 14, t) * D, l = lerp(2, 12, t) * D;
+    const up = v(Math.cos(a), Math.sin(a), 0);
+    torso(J, b, P, up, v(Math.sin(a), -Math.cos(a), 0), { head: -4 });
+    const legDir = v(-Math.cos(l), Math.sin(l), 0);
+    for (const S of ['L', 'R']) {
+      const s = side(S), hip = J['hip' + S];
+      J['ankle' + S] = add(hip, mul(legDir, (b.th + b.sh) * REACH));
+      J['knee' + S] = add(mix(hip, J['ankle' + S], 0.5), v(0, -0.12, 0));
+      J['toe' + S] = add(J['ankle' + S], v(-0.1, -0.06, 0));
+      const aa = a * 1.3 + 7 * D;
+      const reach = add(J['shoulder' + S], mul(v(Math.cos(aa), Math.sin(aa), 0), armReach(b) * 0.94), v(0, 0.02, -s * 0.15));
+      armTo(J, S, reach, v(0, 1, -s * 0.3));
+    }
+    J.props = { flatExerciseMat: true };
+    return J;
+  };
+  /* Dumbbell side bend: one dumbbell at the side, bend straight sideways toward it, then use the opposite obliques
+     to come back up past upright. Hips still. */
+  MOTION['db-side-bend'] = (t, b) => {
+    const J = {};
+    stand(J, b, { stance: 0.13, toeOut: 6, shin: 1, knee: 18, trunk: 1, head: -4 });
+    const a = lerp(-8, 24, t) * D;                            // + bends toward the right (the dumbbell side)
+    const up = v(0, Math.cos(a), Math.sin(a));
+    const P = J.pelvis, fr = torso(J, b, P, up, v(1, 0, 0), { head: -4 });
+    J.hipL = add(P, v(0, 0, -b.hipW)); J.hipR = add(P, v(0, 0, b.hipW)); // hips stay level
+    const shR = J.shoulderR;
+    armTo(J, 'R', add(shR, mul(fr.up, -armReach(b) * 0.98), mul(fr.left, -0.05)), v(-1, 0, 0.3));
+    armTo(J, 'L', add(J.head, mul(fr.left, 0.1), mul(fr.up, -0.02), mul(fr.fwd, -0.05)), add(mul(fr.left, 1), mul(fr.fwd, 0.3)));
+    J.props.pairDumbbells = { leftCenter: J.wristL, rightCenter: J.wristR, axis: v(1, 0, 0), one: 'R' };
     return J;
   };
 
