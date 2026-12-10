@@ -28,7 +28,7 @@ Facts checked 11 Dec: `main` (last commit `2876884`, 29 Oct) has no commits that
 4. **Merge:** open a pull request `feature/human-model` -> `main` and merge it with a merge commit (keeps a review page and one revert point), or fast-forward `main` if the user prefers a straight history.
 5. **After:** run from `main`, hard reload, confirm history is there; keep the branch about a week, then delete it.
 Rollback: revert the merge commit (or, with the user's OK, reset `main` to the tag and force-push).
-Open choice: whether internal notes (`HANDOFF.md`, `REPORT.md`, `TO-BE-CONTINUED.md`) should land on `main` or move to a `docs/` folder first.
+Open choice: whether internal notes (`HANDOFF.md`, `TO-BE-CONTINUED.md`; `REPORT.md` is in `docs/`) should land on `main` or move to a `docs/` folder first.
 
 ## Movement rebuild (30 Nov, evening)
 
