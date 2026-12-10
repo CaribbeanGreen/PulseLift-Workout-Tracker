@@ -364,7 +364,13 @@ const BODY = MOTION ? Object.assign({}, MOTION.BODY, {
   hipW: Math.abs(wpos(B.thigh_l).x - hipC0.x), ankleH: wpos(B.foot_l).y
 }) : null;
 const isNew = (id) => !!(MOTION && MOTION.has(id));
-const buildPose = (id, t) => (isNew(id) ? MOTION.build(id, t, BODY)
+// Mistake demo: ?mistake=<kind>, or a {type: 'pulselift-mistake', kind} message from the Studio (js/tracker.js)
+let mistake = Q.get('mistake') || '';
+addEventListener('message', (e) => {
+  if (e.origin !== location.origin || !e.data || e.data.type !== 'pulselift-mistake') return;
+  mistake = e.data.kind || '';
+});
+const buildPose = (id, t) => (isNew(id) ? MOTION.build(id, t, BODY, mistake)
   : POSE_FIX[id] ? POSE_FIX[id](PB[id](t, t)) : PB[id](t, t)); // 2nd arg: raw cycle (mannequin breath)
 
 // Ghost of the old joints, to compare

@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
-  <link rel="stylesheet" href="style.css?v=33" />
+  <link rel="stylesheet" href="style.css?v=34" />
 </head>
 <body>
   <!-- Full-screen Visual Alert Flash Overlay when Timer hits 00:00 -->
@@ -510,6 +510,7 @@
           <section id="humanStudioMistakeBlock" class="hs-block hidden">
             <h3 class="hs-heading">Common mistake</h3>
             <p id="humanStudioMistake" class="hs-mistake"></p>
+            <button id="humanStudioMistakeBtn" class="hs-demo-btn hidden" type="button" aria-pressed="false">Show this mistake on the model</button>
             <p class="hs-subheading">Also avoid</p>
             <ul id="humanStudioMistakes" class="hs-mistakes"></ul>
           </section>
@@ -707,16 +708,16 @@
   <!-- App code, split from script.js. Classic scripts sharing one global scope:
        the order matters, so keep data first and main.js last. -->
   <script src="js/data/form-guides.js?v=22"></script>
-  <script src="js/data/exercise-guides.js?v=1"></script>
+  <script src="js/data/exercise-guides.js?v=3"></script>
   <script src="js/data/poses.js?v=1"></script>
-  <script src="js/data/motion.js?v=19"></script>
+  <script src="js/data/motion.js?v=22"></script>
   <script src="js/data/program.js?v=30"></script>
   <script src="js/data/library-data.js?v=25"></script>
   <script src="js/storage.js?v=22"></script>
   <script src="js/sound.js?v=22"></script>
   <script src="js/ui.js?v=22"></script>
   <script src="js/planner.js?v=22"></script>
-  <script src="js/tracker.js?v=29"></script>
+  <script src="js/tracker.js?v=30"></script>
   <script src="js/history.js?v=22"></script>
   <script src="js/timer.js?v=22"></script>
   <script src="js/pwa.js?v=23"></script>

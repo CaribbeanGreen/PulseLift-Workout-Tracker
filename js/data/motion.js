@@ -2499,10 +2499,155 @@
     return J;
   };
 
+  /* ==== Mistake demo (11 December) ====
+     The Studio can show an exercise's common mistake (EXERCISE_GUIDE_DEMO in js/data/exercise-guides.js). Each kind bends
+     the finished pose: J is changed in place. Held props move with the hands; benches, machines and racks stay put. */
+  const LEG_KEYS = /^(hip|knee|ankle|toe)[LR]$|^pelvis$/;
+  const HELD = ['pairDumbbells', 'barbell', 'kettlebell', 'kettlebells', 'gobletDumbbell', 'medBall'];
+  function rotAbout(p, c, axis, ang) { // Rodrigues: rotate point p about the unit axis through c
+    const d = sub(p, c), cs = Math.cos(ang), sn = Math.sin(ang);
+    const r = add(mul(d, cs), mul(cross(axis, d), sn), mul(axis, dot(axis, d) * (1 - cs)));
+    return add(c, r);
+  }
+  function rotDir(p, axis, ang) { return sub(rotAbout(p, v(0, 0, 0), axis, ang), v(0, 0, 0)); }
+  // Rotate the joints whose names pass keep(), and the held props, about axis through c.
+  function bendPose(J, keep, c, axis, ang) {
+    for (const k of Object.keys(J)) if (k !== 'props' && isPt(J[k]) && keep(k)) J[k] = rotAbout(J[k], c, axis, ang);
+    const walk = (o) => {
+      for (const k of Object.keys(o)) {
+        if (isPt(o[k])) o[k] = k === 'axis' ? rotDir(o[k], axis, ang) : rotAbout(o[k], c, axis, ang);
+        else if (o[k] && typeof o[k] === 'object') walk(o[k]);
+      }
+    };
+    for (const h of HELD) if (J.props && J.props[h]) walk(J.props[h]);
+  }
+  // Signed angle so that the neck moves toward `toward` when rotating about axis through c
+  function signToward(J, c, axis, toward) {
+    const n1 = rotAbout(J.neck, c, axis, 0.1);
+    return dot(sub(n1, J.neck), toward) >= 0 ? 1 : -1;
+  }
+  const upperBody = (k) => !LEG_KEYS.test(k);
+  const aboveWaist = (k) => !LEG_KEYS.test(k) && k !== 'waist';
+  const arms = (k) => /^(shoulder|elbow|wrist)[LR]$/.test(k);
+  const MISTAKES = {
+    // Knees fall in toward each other, more the deeper the knee bend
+    kneesIn(J) {
+      const { left } = frameOf(J);
+      for (const S of ['L', 'R']) {
+        const mid = mix(J['hip' + S], J['ankle' + S], 0.5), bend = Math.min(1, len(sub(J['knee' + S], mid)) / 0.12);
+        J['knee' + S] = add(J['knee' + S], mul(left, -sideOf(S) * 0.05 * (0.3 + 0.7 * bend)));
+      }
+    },
+    // Back rounds: the spine curls forward at the waist and again at the chest
+    roundBack(J) {
+      const { left, fwd } = frameOf(J), sgn = signToward(J, J.waist, left, fwd);
+      bendPose(J, aboveWaist, J.waist, left, sgn * 16 * D);
+      const sgn2 = signToward(J, J.chest, left, fwd);
+      bendPose(J, (k) => aboveWaist(k) && k !== 'chest', J.chest, left, sgn2 * 18 * D);
+    },
+    // Lower back arches / the body leans back
+    leanBack(J) {
+      const { left, fwd } = frameOf(J), sgn = signToward(J, J.waist, left, fwd);
+      bendPose(J, aboveWaist, J.waist, left, -sgn * 18 * D);
+    },
+    // Swinging the weight: the torso rocks back as the weight comes up
+    swing(J, t) {
+      const { left, fwd } = frameOf(J), sgn = signToward(J, J.pelvis, left, fwd);
+      bendPose(J, upperBody, J.pelvis, left, -sgn * 30 * D * (0.25 + 0.75 * smooth(t)));
+    },
+    // Folding at the hips instead of keeping the body in one line
+    foldHips(J) {
+      const { left, fwd } = frameOf(J), sgn = signToward(J, J.pelvis, left, fwd);
+      bendPose(J, upperBody, J.pelvis, left, sgn * 25 * D);
+    },
+    // Torso or hips rotate (twisting toward the weight, hips opening)
+    twist(J) {
+      const { up } = frameOf(J);
+      bendPose(J, (k) => !/^(knee|ankle|toe)[LR]$/.test(k), J.pelvis, up, 28 * D);
+    },
+    // Leaning sideways
+    leanSide(J) {
+      const { fwd } = frameOf(J);
+      bendPose(J, aboveWaist, J.waist, fwd, 15 * D);
+    },
+    // Elbows flare out to the sides (hands stay where they are)
+    elbowsFlare(J) {
+      const { left } = frameOf(J);
+      for (const S of ['L', 'R']) {
+        J['elbow' + S] = add(J['elbow' + S], mul(left, sideOf(S) * 0.26));
+        J['wrist' + S] = add(J['wrist' + S], mul(left, sideOf(S) * 0.05));
+      }
+    },
+    // Elbows drift forward (curls, pushdowns, lying extensions)
+    elbowsForward(J) {
+      const { fwd } = frameOf(J), d = mul(fwd, 0.13);
+      for (const S of ['L', 'R']) { J['elbow' + S] = add(J['elbow' + S], mul(fwd, 0.24)); J['wrist' + S] = add(J['wrist' + S], d); }
+      for (const h of HELD) if (J.props && J.props[h]) shiftAll({ p: J.props[h] }, d);
+    },
+    // Elbows drop toward the floor
+    elbowsDown(J) {
+      for (const S of ['L', 'R']) J['elbow' + S] = add(J['elbow' + S], v(0, -0.22, 0));
+    },
+    // The load drifts forward, away from the body
+    armsForward(J) {
+      const { fwd } = frameOf(J), d = mul(fwd, 0.16);
+      for (const k of Object.keys(J)) if (/^(elbow|wrist)[LR]$/.test(k)) J[k] = add(J[k], k.startsWith('wrist') ? d : mul(d, 0.6));
+      for (const h of HELD) if (J.props && J.props[h]) shiftAll({ p: J.props[h] }, d);
+    },
+    // Lying or bridging: the lower back over-arches, pushing the belly up past the hips
+    archHips(J) {
+      const dy = v(0, 0.08, 0);
+      J.waist = add(J.waist, dy); J.pelvis = add(J.pelvis, mul(dy, 0.6));
+      J.hipL = add(J.hipL, mul(dy, 0.5)); J.hipR = add(J.hipR, mul(dy, 0.5));
+      J.head = add(J.head, v(0, -0.04, 0));
+    },
+    // Hips sag toward the floor (planks, push-ups, rollouts)
+    hipsSag(J) {
+      const dy = v(0, -0.11, 0);
+      J.pelvis = add(J.pelvis, dy); J.hipL = add(J.hipL, dy); J.hipR = add(J.hipR, dy);
+      J.waist = add(J.waist, mul(dy, 0.75));
+      for (const S of ['L', 'R']) J['knee' + S] = add(J['knee' + S], mul(dy, 0.5));
+    },
+    // Hips pike up high
+    hipsPike(J) {
+      const dy = v(0, 0.13, 0);
+      J.pelvis = add(J.pelvis, dy); J.hipL = add(J.hipL, dy); J.hipR = add(J.hipR, dy);
+      J.waist = add(J.waist, mul(dy, 0.75));
+      for (const S of ['L', 'R']) J['knee' + S] = add(J['knee' + S], mul(dy, 0.5));
+    },
+    // Heels come off the floor
+    heelsUp(J) {
+      for (const S of ['L', 'R']) J['ankle' + S] = add(J['ankle' + S], v(0, 0.07, 0));
+    },
+    // Hinge turned into a squat: hips drop, knees push forward
+    squatHinge(J) {
+      const { fwd } = frameOf(J), dy = v(0, -0.12, 0);
+      for (const k of Object.keys(J)) if (k !== 'props' && isPt(J[k]) && !/^(ankle|toe)[LR]$/.test(k)) J[k] = add(J[k], dy);
+      for (const S of ['L', 'R']) J['knee' + S] = add(J['knee' + S], mul(v(fwd.x, 0, fwd.z), 0.1));
+      for (const h of HELD) if (J.props && J.props[h]) shiftAll({ p: J.props[h] }, dy);
+    },
+    // Shoulders shrug up toward the ears
+    shrug(J) { J.shrug = (J.shrug || 0) + 16; },
+    // Neck: chin pulled to the chest, or head cranked back
+    headDown(J) { const { left, fwd } = frameOf(J); const sgn = signToward(J, J.neck, left, fwd); J.head = rotAbout(J.head, J.neck, left, sgn * 35 * D); },
+    headUp(J) { const { left, fwd } = frameOf(J); const sgn = signToward(J, J.neck, left, fwd); J.head = rotAbout(J.head, J.neck, left, -sgn * 35 * D); }
+  };
+  function applyMistake(J, kind, t) {
+    const f = MISTAKES[kind];
+    if (!f || !J.neck || !J.pelvis) return J;
+    f(J, t);
+    J.mistake = kind;
+    return J;
+  }
+
   window.PulseLiftMotion = {
     BODY,
     has: (id) => !!MOTION[id],
-    build: (id, t, body) => MOTION[id](t, body || BODY),
+    build: (id, t, body, mistake) => {
+      const J = MOTION[id](t, body || BODY);
+      return mistake ? applyMistake(J, mistake, t) : J;
+    },
+    mistakes: () => Object.keys(MISTAKES),
     ids: () => Object.keys(MOTION)
   };
 })();

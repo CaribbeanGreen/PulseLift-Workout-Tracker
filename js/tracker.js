@@ -281,6 +281,7 @@ function openHumanStudioModal(exId) {
 const humanStudioInfo = document.getElementById('humanStudioInfo');
 
 function fillHumanStudioInfo(ex) {
+  humanStudioExId = ex.id;
   const muscles = ex.muscles || ex.muscleDetails || [];
   const chips = [ex.scheme || ex.prescription, ex.mechanic, ex.difficulty, ex.equipmentLabel].filter(Boolean);
   document.getElementById('humanStudioRx').innerHTML = chips
@@ -310,6 +311,27 @@ const HUMAN_STUDIO_GENERIC_PHASES = [
   ['Reset', 'Soft lockout, breathe, brace for the next rep.']
 ];
 
+/* Mistake demo: the button asks the embedded Human to act out the common mistake, and again to go back. */
+let humanStudioExId = '', humanStudioDemoKind = '', humanStudioShowingMistake = false;
+
+function setHumanStudioMistake(kind) {
+  humanStudioShowingMistake = !!kind;
+  const btn = document.getElementById('humanStudioMistakeBtn');
+  btn.textContent = kind ? 'Show correct form' : 'Show this mistake on the model';
+  btn.setAttribute('aria-pressed', String(!!kind));
+  btn.classList.toggle('active', !!kind);
+  document.querySelector('.human-studio-body').classList.toggle('showing-mistake', !!kind);
+  if (humanStudioFrame.contentWindow) {
+    humanStudioFrame.contentWindow.postMessage({ type: 'pulselift-mistake', kind }, location.origin);
+  }
+}
+
+if (document.getElementById('humanStudioMistakeBtn')) {
+  document.getElementById('humanStudioMistakeBtn').addEventListener('click', () => {
+    setHumanStudioMistake(humanStudioShowingMistake ? '' : humanStudioDemoKind);
+  });
+}
+
 function fillHumanStudioGuide(guide) {
   const phases = guide
     ? guide.p.map(([name, breath, cue]) => ({ name, breath: EXERCISE_GUIDE_BREATH[breath] || '', cue }))
@@ -323,6 +345,9 @@ function fillHumanStudioGuide(guide) {
     .join('');
   const block = document.getElementById('humanStudioMistakeBlock');
   block.classList.toggle('hidden', !guide);
+  setHumanStudioMistake('');
+  humanStudioDemoKind = guide && typeof EXERCISE_GUIDE_DEMO_BY_ID !== 'undefined' ? EXERCISE_GUIDE_DEMO_BY_ID[humanStudioExId] || '' : '';
+  document.getElementById('humanStudioMistakeBtn').classList.toggle('hidden', !humanStudioDemoKind);
   if (!guide) return;
   document.getElementById('humanStudioMistake').innerHTML =
     `<strong>${escapeHtml(guide.m[0])}:</strong> ${escapeHtml(guide.m[1])}`;

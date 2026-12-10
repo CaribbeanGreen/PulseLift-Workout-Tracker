@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pulselift-workout-v46';
+const CACHE_NAME = 'pulselift-workout-v48';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

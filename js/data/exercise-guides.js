@@ -1595,3 +1595,35 @@ function getExerciseGuide(ex) {
   if (!ex) return null;
   return EXERCISE_GUIDES[ex.id] || EXERCISE_GUIDES[ex.poseId] || null;
 }
+
+/* Mistake demo: which bend of the pose (MISTAKES in js/data/motion.js) acts out each exercise's common mistake.
+   Exercises not listed have no demo (their mistake is about timing, range or grip, which the pose can't show). */
+const EXERCISE_GUIDE_DEMO = {
+  kneesIn: ['db-walking-lunge', 'db-sumo-squat', 'bb-back-squat', 'bb-sumo-deadlift', 'bw-squat', 'bw-pistol-squat', 'bw-lunge'],
+  roundBack: ['db-devils-press', 'bb-hack-squat', 'bb-deadlift', 'bb-stiff-leg-dl', 'bb-good-morning', 'kb-sumo-deadlift',
+    'other-trap-bar-dl', 'other-medball-slam', 'other-farmers-carry'],
+  archHips: ['db-pullover', 'db-hip-thrust', 'bb-hip-thrust', 'bb-glute-bridge'],
+  leanBack: ['db-seated-ohp', 'bb-overhead-press',
+    'kb-american-swing', 'kb-double-press', 'kb-waiter-carry', 'kb-halo', 'other-back-extension', 'other-lat-pulldown', 'bb-rack-pull'],
+  swing: ['db-front-raise', 'bb-bicep-curl', 'kb-horn-curl', 'bb-bent-row', 'bb-yates-row', 'bb-landmine-row',
+    'other-seated-cable-row', 'db-chest-supported-row'],
+  foldHips: ['bw-sissy-squat', 'bw-nordic-curl'],
+  twist: ['db-single-arm-row', 'db-renegade-row', 'kb-single-arm-swing', 'kb-row', 'kb-renegade-row', 'bw-archer-pushup',
+    'other-pallof-press', 'db-single-leg-rdl', 'kb-single-leg-rdl'],
+  leanSide: ['kb-farmers-carry', 'kb-windmill', 'kb-clean-press'],
+  elbowsFlare: ['db-overhead-tricep', 'bb-skullcrusher', 'kb-overhead-tricep', 'bw-diamond-pushup', 'other-cable-overhead-tricep',
+    'kb-front-rack-squat', 'other-ring-dips'],
+  elbowsForward: ['db-hammer-curl', 'db-incline-curl', 'other-tricep-pushdown', 'other-cable-curl', 'db-skullcrusher', 'db-tate-press'],
+  elbowsDown: ['bb-front-squat', 'other-face-pull', 'db-tricep-kickback'],
+  armsForward: ['bb-overhead-squat', 'kb-overhead-squat', 'kb-goblet-squat', 'bb-zercher-squat', 'kb-turkish-getup'],
+  hipsSag: ['bw-pushup', 'bw-inverted-row', 'bw-rkc-plank', 'bb-ab-rollout', 'other-ab-wheel', 'bw-burpee'],
+  hipsPike: ['bw-decline-pushup'],
+  heelsUp: ['other-hack-squat', 'kb-cossack-squat', 'bb-push-press', 'kb-push-press'],
+  squatHinge: ['bb-rdl', 'other-cable-pullthrough', 'kb-swing'],
+  shrug: ['other-cable-lateral-raise', 'other-reverse-pec-deck', 'other-band-pullapart'],
+  headDown: ['bw-bicycle-crunch'],
+  headUp: ['bw-superman-hold']
+};
+const EXERCISE_GUIDE_DEMO_BY_ID = Object.fromEntries(
+  Object.entries(EXERCISE_GUIDE_DEMO).flatMap(([kind, ids]) => ids.map((id) => [id, kind]))
+);
