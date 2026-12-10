@@ -294,6 +294,7 @@ const PROPS = {
     return g;
   })(),
 };
+PROPS.kb2 = PROPS.kb.clone();
 PROPS.medBall = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 18), new THREE.MeshStandardMaterial({ color: 0x3a2a20, roughness: 0.85 }));
 PROPS.medBall.castShadow = true;
 Object.values(PROPS).forEach((p) => scene.add(p));
@@ -314,6 +315,19 @@ function rod(a, b, r, mat) {
   placeAlong(m, a, b);
   m.scale.set(r, a.distanceTo(b), r);
 }
+// Pool of boxes (benches, pads, machine frames, walls), placed by movements in old space
+const boxes = [];
+let boxesUsed = 0;
+function box(P, c, h, rotDeg, mat) { // c: centre, h: half extents along old x (forward), y, z (side); rot: pitch, + raises the +x end
+  let m = boxes[boxesUsed];
+  if (!m) { m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat); m.castShadow = true; m.receiveShadow = true; scene.add(m); boxes.push(m); }
+  boxesUsed++;
+  m.material = mat; m.visible = true;
+  m.position.copy(P(c));
+  m.rotation.set(-(rotDeg || 0) * Math.PI / 180, 0, 0);
+  m.scale.set(2 * h.z * scale, 2 * h.y * scale, 2 * h.x * scale);
+}
+const bandMat = new THREE.MeshStandardMaterial({ color: 0x3fa36b, roughness: 0.7 });
 function oldBox(name, c, hx, hy, hz) { // old renderer's drawFlatBox(centre, half extents) in old space
   const m = PROPS.bench.getObjectByName(name);
   m.position.copy(toT(c).multiplyScalar(scale).add(offset));
@@ -443,6 +457,7 @@ function applyPose(poseId, repT) {
 
   // 3. What each hand does, and where the held object should be (old positions, shoulder width corrected)
   const latS = wpos(B.upperarm_l).sub(wpos(B.upperarm_r)).normalize();
+  const gripUnder = (raw.grip || GRIP[poseId]) === 'under';
   const shared = !!(p.gobletDumbbell || p.medBall || (p.kettlebell && J.wristL.distanceTo(J.wristR) < 0.3 * scale));
   const hands = {};
   for (const s of ['l', 'r']) {
@@ -458,7 +473,7 @@ function applyPose(poseId, repT) {
   if (barLike) {
     const gl = hands.l.G, gr = hands.r.G, ax = gr.clone().sub(gl).normalize();
     const shift = clearance(gl.clone().addScaledVector(ax, -0.12), gr.clone().addScaledVector(ax, 0.12), 0.02, caps, fwd);
-    for (const s of ['l', 'r']) { const h = hands[s]; h.G.add(shift); h.mode = 'grip'; h.D = ax.clone(); h.thumb = other(s).G.clone().sub(h.G).multiplyScalar(GRIP[poseId] === 'under' ? -1 : 1); }
+    for (const s of ['l', 'r']) { const h = hands[s]; h.G.add(shift); h.mode = 'grip'; h.D = ax.clone(); h.thumb = other(s).G.clone().sub(h.G).multiplyScalar(gripUnder ? -1 : 1); }
   } else if (p.pairDumbbells) {
     const D = toT(p.pairDumbbells.axis || { x: 0, y: 0, z: 1 }).normalize();
     const lateral = Math.abs(D.dot(latS)) > 0.7;
@@ -467,7 +482,7 @@ function applyPose(poseId, repT) {
       if (p.pairDumbbells.one && p.pairDumbbells.one.toLowerCase() !== s) continue; // single-arm: the free hand stays empty
       h.G.add(clearance(h.G.clone().addScaledVector(D, -DB_HALF), h.G.clone().addScaledVector(D, DB_HALF), DB.head, caps, fwd));
       h.mode = 'grip'; h.D = D.clone();
-      h.thumb = lateral ? other(s).G.clone().sub(h.G).multiplyScalar(GRIP[poseId] === 'under' ? -1 : 1) : headward.clone().add(fwd);
+      h.thumb = lateral ? other(s).G.clone().sub(h.G).multiplyScalar(gripUnder ? -1 : 1) : headward.clone().add(fwd);
     }
   } else if (p.gobletDumbbell) {
     // Held upright by the top head, hands cupped under it
@@ -481,6 +496,12 @@ function applyPose(poseId, repT) {
     const c = c0.add(clearance(c0, c0, 0.12, caps, fwd));
     held = { kind: 'ball', c };
     for (const s of ['l', 'r']) { const h = hands[s]; h.mode = 'cup'; h.G = c.clone().addScaledVector(latS, (s === 'l' ? 1 : -1) * 0.13); }
+  } else if (p.kettlebells) { // one bell in each hand
+    for (const s of ['l', 'r']) {
+      const h = hands[s];
+      h.G.add(clearance(h.G.clone().addScaledVector(Y, -0.11), h.G.clone().addScaledVector(Y, -0.11), 0.085, caps, fwd));
+      h.mode = 'grip'; h.D = latS.clone(); h.thumb = fwd.clone(); h.kb = true;
+    }
   } else if (p.kettlebell) {
     const both = shared;
     const c = both ? hands.l.G.clone().add(hands.r.G).multiplyScalar(0.5) : null;
@@ -496,7 +517,10 @@ function applyPose(poseId, repT) {
     const along = perp(fwd, Y).normalize();
     for (const s of ['l', 'r']) { const h = hands[s]; h.mode = 'grip'; h.D = along.clone(); h.thumb = along.clone(); }
   } else if (p.cableRig) { // rope handles: neutral, thumbs back toward the face
-    for (const s of ['l', 'r']) { const h = hands[s]; h.mode = 'grip'; h.D = up.clone(); h.thumb = poseId === 'other-tricep-pushdown' ? fwd.clone().add(up) : fwd.clone().negate().add(up); }
+    for (const s of ['l', 'r']) {
+      if (p.cableRig.one && p.cableRig.one.toLowerCase() !== s) continue; // single-handle: the free hand stays empty
+      const h = hands[s]; h.mode = 'grip'; h.D = up.clone(); h.thumb = poseId === 'other-tricep-pushdown' ? fwd.clone().add(up) : fwd.clone().negate().add(up);
+    }
   }
   for (const s of ['l', 'r']) {
     const h = hands[s];
@@ -556,6 +580,10 @@ function applyPose(poseId, repT) {
 function placeProps(p, hands, held, fwd, up, P) {
   Object.values(PROPS).forEach((o) => { o.visible = false; });
   rods.forEach((m) => { m.visible = false; }); rodsUsed = 0;
+  boxes.forEach((m) => { m.visible = false; }); boxesUsed = 0;
+  const MAT = { pad, iron, steel, band: bandMat };
+  if (p.boxes) for (const q of p.boxes) box(P, q.c, q.h, q.rot, MAT[q.mat] || pad);
+  if (p.rods) for (const q of p.rods) rod(P(q.a), P(q.b), (q.r || 0.02) * scale, MAT[q.mat] || iron);
   const gl = hands.l.Gact, gr = hands.r.Gact, mid = gl.clone().add(gr).multiplyScalar(0.5), ax = gr.clone().sub(gl);
   const axn = ax.clone().normalize();
   if (p.barbell) {
@@ -582,20 +610,26 @@ function placeProps(p, hands, held, fwd, up, P) {
     }
   }
   if (p.cableRig) { // column in front of the lifter, an arm out to the pulley, cable to the handle(s)
-    const a = P(p.cableRig.anchor);
-    const top = Math.max(a.y + 0.06, 1.9 * scale), cz = Math.max(a.z, lastJ.pelvis.z + 0.5 * scale);
-    rod(V3(a.x, 0, cz), V3(a.x, top, cz), 0.032, iron);
-    rod(V3(a.x, top, cz), V3(a.x, top, a.z), 0.024, iron);
-    if (top - a.y > 0.02) rod(V3(a.x, top, a.z), a, 0.006, steel);
+    const c = p.cableRig, a = P(c.anchor);
+    if (!c.noColumn) {
+      const top = Math.max(a.y + 0.06, 1.9 * scale), cz = Math.max(a.z, lastJ.pelvis.z + 0.5 * scale);
+      rod(V3(a.x, 0, cz), V3(a.x, top, cz), 0.032, iron);
+      rod(V3(a.x, top, cz), V3(a.x, top, a.z), 0.024, iron);
+      if (top - a.y > 0.02) rod(V3(a.x, top, a.z), a, 0.006, steel);
+    }
+    if (c.band) rod(gl, gr, 0.009, bandMat);
     if (p.cableRig && hands.l.mode === 'grip' && Math.abs(hands.l.D.dot(axn)) > 0.9) { // lat bar
       const w = ax.length() / 2 + 0.12;
       rod(mid.clone().addScaledVector(axn, -w), mid.clone().addScaledVector(axn, w), 0.013, steel);
       rod(a, mid, 0.006, steel);
-    } else { rod(a, gl, 0.006, steel); rod(a, gr, 0.006, steel); }
+    } else if (!c.noCable && !c.band) {
+      if (c.one !== 'R') rod(c.anchorL ? P(c.anchorL) : a, gl, 0.006, steel);
+      if (c.one !== 'L') rod(c.anchorR ? P(c.anchorR) : a, gr, 0.006, steel);
+    }
   }
   if (p.pairDumbbells) {
     for (const [obj, h] of [[PROPS.dbL, hands.l], [PROPS.dbR, hands.r]]) {
-      if (!h.k) continue; // this hand holds nothing (single-arm movement)
+      if (!h.k || p.pairDumbbells.hidden) continue; // this hand holds nothing (single-arm movement)
       placeAlong(obj, h.Gact.clone().addScaledVector(h.k, -0.1), h.Gact.clone().addScaledVector(h.k, 0.1));
       obj.visible = true;
     }
@@ -607,6 +641,13 @@ function placeProps(p, hands, held, fwd, up, P) {
     placeAlong(g, c.clone().addScaledVector(held.ax, -0.1), c.clone().addScaledVector(held.ax, 0.1));
   }
   if (held && held.kind === 'ball') { PROPS.medBall.position.copy(mid); PROPS.medBall.visible = true; }
+  if (p.kettlebells) {
+    for (const [obj, h] of [[PROPS.kb, hands.l], [PROPS.kb2, hands.r]]) {
+      if (!h.kb) continue;
+      const down = p.kettlebells.bottomsUp ? h.F.clone() : h.F.y < 0.3 ? h.F.clone() : h.F.clone().negate().addScaledVector(fwd, -1.2).normalize();
+      obj.visible = true; obj.position.copy(h.Gact); obj.quaternion.setFromUnitVectors(V3(0, -1, 0), down);
+    }
+  }
   if (p.kettlebell) {
     const hs = [hands.l, hands.r].filter((h) => h.kb);
     if (hs.length) {
@@ -614,7 +655,8 @@ function placeProps(p, hands, held, fwd, up, P) {
       const F = hs.reduce((v, h) => v.add(h.F), V3()).normalize();
       // hanging: the bell continues the line of the arms; pressed or racked: it rests on the back of the forearm
       // goblet hold (two hands, forearms up): the bell hangs straight down under the handle
-      const down = F.y < 0.3 ? F.clone() : hs.length === 2 ? V3(0, -1, 0) : hs[0].F.clone().negate().addScaledVector(fwd, -1.2).normalize();
+      let down = F.y < 0.3 ? F.clone() : hs.length === 2 ? V3(0, -1, 0) : hs[0].F.clone().negate().addScaledVector(fwd, -1.2).normalize();
+      if (p.kettlebell.bottomsUp) down = hs.length === 2 ? V3(0, 1, 0) : F.clone();
       const kb = PROPS.kb; kb.visible = true;
       kb.position.copy(handle);
       kb.quaternion.setFromUnitVectors(V3(0, -1, 0), down);
