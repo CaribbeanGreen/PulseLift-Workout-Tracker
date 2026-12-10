@@ -18,6 +18,18 @@ Written 30 November 2026, last updated 11 December 2026: step 7 items 1 and 2 ar
    Original note: **Written guide per exercise** (phases with cue and breath, common mistake, other mistakes), shown in the Studio panel (`#humanStudioInfo`, `fillHumanStudioInfo` in `js/tracker.js`). A mistake demo needs a `flare` input in the motion builders.
 3. Re-capture posters after motion changes: `ONLY_POSES=1 node tools/capture-posters.mjs prototype/posters <chromeProfileDir>` with the server on port 8766. Steps 1–5, 6a and 6b are done, committed and pushed. The user wants steps run back to back without asking, until usage reaches about 90%. Optional follow-ups to step 4 are listed under step 4 below. Commits and pushes to `feature/human-model` happen without asking the user.
 
+## Merge plan: `feature/human-model` into `main` (planned 11 Dec, NOT done: waits for the user's go)
+
+Facts checked 11 Dec: `main` (last commit `2876884`, 29 Oct) has no commits that the branch lacks, so the merge is conflict-free (37 commits, 238 files). Saved data is compatible: both use the same four localStorage keys (`pulselift_workout_state_v1`, `pulselift_workout_history_v1`, `..._shadow_v1`, `pulselift_backup_snapshots_v1`) and `server.py` is unchanged, so history and `workout-backup.json` carry over. The service worker moves from cache v19 to v48 and deletes the old cache on activate (reload once). The repo is public and `main` is not protected; there is no GitHub Pages deploy. No ZZZ models, password or personal data are in the branch; its `.gitignore` adds `prototype/models/zzz/`.
+
+1. **User review** on the branch: log a set on Day A and B, the weekly plan, history, export and import a backup, the Studio (steps, mistake button) at phone width.
+2. **Backup first:** Export a backup from the app in the folder used for daily logging.
+3. **Rollback point:** tag the current `main` as `pre-human-model` and push the tag.
+4. **Merge:** open a pull request `feature/human-model` -> `main` and merge it with a merge commit (keeps a review page and one revert point), or fast-forward `main` if the user prefers a straight history.
+5. **After:** run from `main`, hard reload, confirm history is there; keep the branch about a week, then delete it.
+Rollback: revert the merge commit (or, with the user's OK, reset `main` to the tag and force-push).
+Open choice: whether internal notes (`HANDOFF.md`, `REPORT.md`, `TO-BE-CONTINUED.md`) should land on `main` or move to a `docs/` folder first.
+
 ## Movement rebuild (30 Nov, evening)
 
 - **Solver** (`prototype/retarget.js`, rewritten): limb roll comes from the hinge axis (upper bone x lower bone), so a 90-degree knee or a fully curled elbow can't twist (this was the "broken knee" in kneeling). Arms and legs use two-bone IK with the Human's own bone lengths (`LEN`); limbs stop at 98.5% reach (about 20 degrees of bend, the user's joint rule); if a foot can't be reached the hips come down. Held objects are pushed out of capsules for thighs, shins, torso and head (`RADIUS`, measured from the mesh: thigh 0.12, shin 0.07, torso 0.145, head 0.115 m) before the arms are solved, so bars no longer pass through legs. Hands: palm frame measured from the finger bones (`HAND`); the hand turns to wrap the handle with the thumb the right way (`GRIP` per movement: over/under/neutral), most of the roll goes into the forearm; fingers close toward the palm (the old curl axis bent them sideways) and the thumb opposes; flat palms on the floor; the handle sits at the base of the fingers (`GRIP_ALONG` 0.118). Collarbones can lift (`J.shrug`, degrees) for shrugs.
