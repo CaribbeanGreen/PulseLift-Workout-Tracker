@@ -3731,6 +3731,55 @@ a.form-guide-link {
   color: #ffb24a;
 }
 
+.hs-breath {
+  margin-left: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.hs-phases li.active .hs-breath {
+  color: #ffb24a;
+  opacity: 0.85;
+}
+
+.hs-block.hidden {
+  display: none;
+}
+
+.hs-mistake {
+  margin: 0 0 0.4rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid #ff6b6b;
+  background: rgba(255, 107, 107, 0.08);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.hs-mistake strong {
+  color: var(--text-primary);
+}
+
+.hs-subheading {
+  margin: 0.2rem 0 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.hs-mistakes {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  display: grid;
+  gap: 0.25rem;
+}
+
 @media (max-width: 720px) {
   .human-studio-body {
     flex-direction: column;

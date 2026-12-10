@@ -1,9 +1,10 @@
-const CACHE_NAME = 'pulselift-workout-v45';
+const CACHE_NAME = 'pulselift-workout-v46';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './style.css',
   './js/data/form-guides.js',
+  './js/data/exercise-guides.js',
   './js/data/poses.js',
   './js/data/motion.js',
   './js/data/program.js',

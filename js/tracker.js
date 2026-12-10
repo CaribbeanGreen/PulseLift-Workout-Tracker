@@ -295,9 +295,40 @@ function fillHumanStudioInfo(ex) {
   document.getElementById('humanStudioCues').innerHTML = (ex.cues || [])
     .map((c) => `<li>${escapeHtml(c)}</li>`)
     .join('');
+  fillHumanStudioGuide(typeof getExerciseGuide === 'function' ? getExerciseGuide(ex) : null);
   setHumanStudioPhase(0);
   humanStudioInfo.classList.remove('hidden');
   humanStudioInfo.scrollTop = 0;
+}
+
+/* The four rep steps follow the rep the Human plays (0 into position, 1 hold, 2 return, 3 reset).
+   With a written guide (js/data/exercise-guides.js) each step has its own name, breath and cue. */
+const HUMAN_STUDIO_GENERIC_PHASES = [
+  ['Into position', 'Move to the hardest point under control.'],
+  ['Hold', 'Pause briefly and keep the target muscle working.'],
+  ['Return', "Come back slowly; don't drop the weight."],
+  ['Reset', 'Soft lockout, breathe, brace for the next rep.']
+];
+
+function fillHumanStudioGuide(guide) {
+  const phases = guide
+    ? guide.p.map(([name, breath, cue]) => ({ name, breath: EXERCISE_GUIDE_BREATH[breath] || '', cue }))
+    : HUMAN_STUDIO_GENERIC_PHASES.map(([name, cue]) => ({ name, breath: '', cue }));
+  document.getElementById('humanStudioPhases').innerHTML = phases
+    .map(
+      (ph, i) => `<li data-phase="${i}"><strong>${escapeHtml(ph.name)}${
+        ph.breath ? ` <span class="hs-breath">${escapeHtml(ph.breath)}</span>` : ''
+      }</strong><span>${escapeHtml(ph.cue)}</span></li>`
+    )
+    .join('');
+  const block = document.getElementById('humanStudioMistakeBlock');
+  block.classList.toggle('hidden', !guide);
+  if (!guide) return;
+  document.getElementById('humanStudioMistake').innerHTML =
+    `<strong>${escapeHtml(guide.m[0])}:</strong> ${escapeHtml(guide.m[1])}`;
+  document.getElementById('humanStudioMistakes').innerHTML = (guide.x || [])
+    .map((x) => `<li>${escapeHtml(x)}</li>`)
+    .join('');
 }
 
 function setHumanStudioPhase(index) {

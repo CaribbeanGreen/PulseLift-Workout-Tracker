@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
-  <link rel="stylesheet" href="style.css?v=32" />
+  <link rel="stylesheet" href="style.css?v=33" />
 </head>
 <body>
   <!-- Full-screen Visual Alert Flash Overlay when Timer hits 00:00 -->
@@ -499,13 +499,19 @@
         <aside id="humanStudioInfo" class="human-studio-info hidden" aria-label="How to do this exercise">
           <div id="humanStudioRx" class="hs-rx"></div>
           <section class="hs-block">
-            <h3 class="hs-heading">Rep phases</h3>
+            <h3 class="hs-heading">How to do it</h3>
             <ol id="humanStudioPhases" class="hs-phases">
               <li data-phase="0"><strong>Into position</strong><span>Move to the hardest point under control.</span></li>
               <li data-phase="1"><strong>Hold</strong><span>Pause briefly and keep the target muscle working.</span></li>
               <li data-phase="2"><strong>Return</strong><span>Come back slowly; don't drop the weight.</span></li>
               <li data-phase="3"><strong>Reset</strong><span>Soft lockout, breathe, brace for the next rep.</span></li>
             </ol>
+          </section>
+          <section id="humanStudioMistakeBlock" class="hs-block hidden">
+            <h3 class="hs-heading">Common mistake</h3>
+            <p id="humanStudioMistake" class="hs-mistake"></p>
+            <p class="hs-subheading">Also avoid</p>
+            <ul id="humanStudioMistakes" class="hs-mistakes"></ul>
           </section>
           <section class="hs-block">
             <h3 class="hs-heading">Target muscles</h3>
@@ -701,6 +707,7 @@
   <!-- App code, split from script.js. Classic scripts sharing one global scope:
        the order matters, so keep data first and main.js last. -->
   <script src="js/data/form-guides.js?v=22"></script>
+  <script src="js/data/exercise-guides.js?v=1"></script>
   <script src="js/data/poses.js?v=1"></script>
   <script src="js/data/motion.js?v=19"></script>
   <script src="js/data/program.js?v=30"></script>
@@ -709,7 +716,7 @@
   <script src="js/sound.js?v=22"></script>
   <script src="js/ui.js?v=22"></script>
   <script src="js/planner.js?v=22"></script>
-  <script src="js/tracker.js?v=28"></script>
+  <script src="js/tracker.js?v=29"></script>
   <script src="js/history.js?v=22"></script>
   <script src="js/timer.js?v=22"></script>
   <script src="js/pwa.js?v=23"></script>
