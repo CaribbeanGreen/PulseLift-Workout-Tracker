@@ -1387,6 +1387,251 @@
     return J;
   };
 
+  /* ==== Step 7, batch 3 (10 December) ==== */
+
+  // Hands on the hips (bodyweight lunges and split squats)
+  function handsOnHips(J, b, fr) {
+    for (const S of ['L', 'R']) {
+      const s = side(S);
+      armTo(J, S, add(J['hip' + S], mul(fr.left, s * 0.07), mul(fr.up, 0.1), mul(fr.fwd, 0.02)), add(mul(fr.left, s), mul(fr.fwd, -0.4)));
+    }
+  }
+  // Bar across the upper back (back squat position), hands just outside the shoulders
+  function barOnBack(J, b, fr) {
+    const shC = mix(J.shoulderL, J.shoulderR, 0.5);
+    const bar = add(shC, mul(fr.fwd, -0.1), mul(fr.up, 0.05));
+    for (const S of ['L', 'R']) armTo(J, S, add(bar, mul(fr.left, side(S) * 0.4)), add(mul(fr.up, -1), mul(fr.fwd, -0.6)));
+    J.props.barbell = { center: bar, halfWidth: 0.8 };
+  }
+
+  /* ---- Bulgarian split squat: top of the rear foot on a bench behind, front foot far enough forward that the
+     front shin stays fairly upright; lower straight down until the front thigh is about level, torso tall. */
+  function bulgarian(b, t) {
+    const J = {};
+    const k = at([[0, { shin: 2, knee: 18, trunk: 4 }], [1, { shin: 16, knee: 96, trunk: 12 }]], t);
+    const fr = stand(J, b, { stance: 0.12, toeOut: 6, ...k, head: -4 });
+    const ankle = v(-0.85, 0.5, 0.12);                         // rear foot laces-down on the bench
+    J.ankleR = ankle;
+    J.toeR = add(ankle, v(-b.foot * 0.9, -0.03, 0));
+    J.kneeR = add(mix(J.hipR, ankle, 0.5), v(0.04, -0.12, 0));
+    J.props.bench = { x0: -1.12, x1: -0.66, top: 0.45, w: 0.18 };
+    return { J, fr };
+  }
+  MOTION['db-bulgarian-split-squat'] = (t, b) => {
+    const { J } = bulgarian(b, t);
+    hangArms(J, b, 0.07, 0.02);
+    J.props.pairDumbbells = { leftCenter: J.wristL, rightCenter: J.wristR, axis: v(1, 0, 0) };
+    return J;
+  };
+  MOTION['bw-bulgarian-split'] = (t, b) => { const { J, fr } = bulgarian(b, t); handsOnHips(J, b, fr); return J; };
+  MOTION['bb-split-squat'] = (t, b) => { const { J, fr } = bulgarian(b, t); barOnBack(J, b, fr); return J; };
+
+  /* ---- Walking lunge: step forward into the lunge (back knee just above the floor), then bring the back foot
+     through. Drawn as the reverse lunge moved forward, so the rear foot stays planted and the front foot steps. */
+  function forwardLunge(b, t) {
+    const J = MOTION['reverse-lunges'](t, b);
+    const back = smooth(Math.min(1, t / 0.6)), dx = 0.74 * back;
+    for (const k of Object.keys(J)) if (J[k] && typeof J[k].x === 'number') J[k] = add(J[k], v(dx, 0, 0));
+    const lift = Math.sin(Math.PI * back) * 0.06;               // the front foot lifts as it steps
+    J.ankleL = add(J.ankleL, v(0, lift, 0)); J.toeL = add(J.toeL, v(0, lift, 0));
+    J.ankleR = v(0, J.ankleR.y, J.ankleR.z); J.toeR = add(J.ankleR, sub(J.toeR, add(J.ankleR, v(-dx, 0, 0))));
+    return J;
+  }
+  MOTION['db-walking-lunge'] = (t, b) => forwardLunge(b, t);
+  MOTION['bw-lunge'] = (t, b) => {
+    const J = forwardLunge(b, t);
+    delete J.props.pairDumbbells;
+    const fr = { left: v(0, 0, -1), up: norm(sub(J.neck, J.pelvis)), fwd: v(1, 0, 0) };
+    handsOnHips(J, b, fr);
+    return J;
+  };
+  /* ---- Barbell reverse lunge: bar on the upper back, step back into the lunge, torso tall. */
+  MOTION['bb-lunge'] = (t, b) => {
+    const J = MOTION['reverse-lunges'](t, b);
+    delete J.props.pairDumbbells;
+    const fr = { left: v(0, 0, -1), up: norm(sub(J.neck, J.pelvis)), fwd: norm(cross(v(0, 0, -1), norm(sub(J.neck, J.pelvis)))) };
+    barOnBack(J, b, fr);
+    return J;
+  };
+  /* ---- Kettlebell tactical lunge: reverse lunge holding one bell; at the bottom it passes under the front thigh
+     to the other hand. Drawn with the bell travelling from the right hand to under the left thigh. */
+  MOTION['kb-tactical-lunge'] = (t, b) => {
+    const J = MOTION['reverse-lunges'](t, b);
+    delete J.props.pairDumbbells;
+    J.wristR = add(J.wristR, v(0.1 * smooth(t), 0.04 * smooth(t), -0.1 * smooth(t))); // bell swings in toward the front leg
+    J.props.kettlebell = { pos: J.wristR };
+    return J;
+  };
+
+  /* ---- Step-up: one foot flat on a bench in front, drive through it to stand tall on the bench, bringing the back
+     foot up beside it; step back down with control. */
+  MOTION['db-step-up'] = (t, b) => {
+    const J = {}, top = 0.45;
+    const P = v(lerp(0.04, 0.3, smooth(t)), lerp(0.9, top + 0.93, smooth(t)), 0);
+    const trunk = lerp(14, 3, t);
+    const fr = torso(J, b, P, sag(trunk), sag(trunk + 90), { head: -6 });
+    const ankL = v(0.33, top + b.ankleH, -0.11);
+    const ankR = mix(v(-0.04, b.ankleH, 0.11), v(0.33, top + b.ankleH + 0.03 * (1 - t), 0.11), smooth(Math.min(1, Math.max(0, (t - 0.15) / 0.6))));
+    for (const [S, A] of [['L', ankL], ['R', ankR]]) {
+      J['ankle' + S] = A;
+      J['knee' + S] = add(mix(J['hip' + S], A, 0.5), v(0.12, 0, 0));
+      J['toe' + S] = add(A, v(b.foot, -0.05, 0));
+    }
+    hangArms(J, b, 0.07, 0.02);
+    void fr;
+    J.props = { flatFloorPlatform: true, bench: { x0: 0.1, x1: 0.7, top, w: 0.2 }, pairDumbbells: { leftCenter: J.wristL, rightCenter: J.wristR, axis: v(1, 0, 0) } };
+    return J;
+  };
+
+  /* ---- Jump squat: squat to about parallel, then drive up fast and leave the floor, landing softly. */
+  MOTION['bw-jump-squat'] = (t, b) => {
+    const s = t < 0.5 ? t / 0.5 : Math.max(0, 1 - (t - 0.5) / 0.3);
+    const J = MOTION['bw-squat'](s * 0.85, b);
+    const air = t > 0.75 ? smooth((t - 0.75) / 0.25) * 0.24 : 0;
+    if (air) {
+      for (const k of Object.keys(J)) if (J[k] && typeof J[k].x === 'number') J[k] = add(J[k], v(0, air, 0));
+      for (const S of ['L', 'R']) J['toe' + S] = add(J['ankle' + S], v(0.08, -0.12, 0)); // toes point down in the air
+    }
+    return J;
+  };
+  /* ---- Pistol squat: squat all the way down on one leg with the other leg held straight out in front, arms
+     reaching forward for balance, standing heel down. */
+  MOTION['bw-pistol-squat'] = (t, b) => {
+    const J = {};
+    const k = at([[0, { shin: 3, knee: 18, trunk: 6 }], [1, { shin: 36, knee: 122, trunk: 34 }]], t);
+    const fr = stand(J, b, { stance: 0.1, toeOut: 6, ...k, head: -8 });
+    const a = lerp(20, 4, t) * D;                              // free leg: angle below level, straight out in front
+    const legLen = (b.th + b.sh) * REACH;
+    J.ankleR = add(J.hipR, v(Math.cos(a) * legLen, -Math.sin(a) * legLen, 0));
+    J.ankleR = v(J.ankleR.x, Math.max(J.ankleR.y, 0.09), J.ankleR.z);
+    J.kneeR = add(mix(J.hipR, J.ankleR, 0.5), v(0, 0.12, 0));
+    J.toeR = add(J.ankleR, v(0.05, 0.13, 0));
+    for (const S of ['L', 'R']) arm(J, b, S, fr, { flex: lerp(70, 100, t), abd: 6, elbow: 20 });
+    return J;
+  };
+
+  /* ---- Thruster: dumbbells at the shoulders, front squat to parallel, then drive up and press overhead in one
+     motion. */
+  MOTION['db-thruster'] = (t, b) => {
+    const J = {};
+    const k = at([[0, { shin: 3, knee: 18, trunk: 4, press: 0 }], [0.45, { shin: 30, knee: 112, trunk: 22, press: 0 }], [0.75, { shin: 6, knee: 24, trunk: 3, press: 0.35 }], [1, { shin: 2, knee: 18, trunk: 0, press: 1 }]], t);
+    const fr = stand(J, b, { stance: 0.18, toeOut: 14, shin: k.shin, knee: k.knee, trunk: k.trunk, head: -4 });
+    for (const S of ['L', 'R']) {
+      const s = side(S), sh = J['shoulder' + S];
+      const rack = add(sh, mul(fr.up, 0.1), mul(fr.fwd, 0.08), mul(fr.left, s * 0.05));
+      const topP = add(sh, mul(fr.up, armReach(b) * 0.99), mul(fr.left, -s * 0.03));
+      armTo(J, S, mix(rack, topP, k.press), add(mul(fr.left, s), mul(fr.fwd, 0.35), mul(fr.up, -0.5)));
+    }
+    J.props.pairDumbbells = { leftCenter: J.wristL, rightCenter: J.wristR, axis: v(0, 0, 1) };
+    return J;
+  };
+  /* ---- Push press: a short dip at the knees with the torso upright, then drive the legs and press the bar
+     overhead. */
+  MOTION['bb-push-press'] = (t, b) => {
+    const k = at([[0, { dip: 0, press: 0 }], [0.3, { dip: 1, press: 0 }], [0.55, { dip: 0, press: 0.3 }], [1, { dip: 0, press: 1 }]], t);
+    const J = MOTION['bb-overhead-press'](k.press, b);
+    const drop = 0.08 * k.dip;
+    for (const key of Object.keys(J)) if (J[key] && typeof J[key].x === 'number' && !/ankle|toe/.test(key)) J[key] = add(J[key], v(0.025 * k.dip, -drop, 0));
+    for (const S of ['L', 'R']) J['knee' + S] = add(J['knee' + S], v(0.06 * k.dip, 0, 0));
+    J.props.barbell = { center: mix(J.wristL, J.wristR, 0.5), halfWidth: 0.8 };
+    return J;
+  };
+  MOTION['kb-push-press'] = (t, b) => {
+    const k = at([[0, { dip: 0, press: 0 }], [0.3, { dip: 1, press: 0 }], [0.55, { dip: 0, press: 0.3 }], [1, { dip: 0, press: 1 }]], t);
+    const J = MOTION['kb-clean-press'](k.press, b);
+    const drop = 0.08 * k.dip;
+    for (const key of Object.keys(J)) if (J[key] && typeof J[key].x === 'number' && !/ankle|toe/.test(key)) J[key] = add(J[key], v(0.025 * k.dip, -drop, 0));
+    for (const S of ['L', 'R']) J['knee' + S] = add(J['knee' + S], v(0.06 * k.dip, 0, 0));
+    J.props.kettlebell = { pos: J.wristR };
+    return J;
+  };
+  /* ---- Overhead squat: bar locked out overhead with a wide (snatch) grip, slightly behind the head; squat deep
+     keeping the bar over the middle of the feet and the torso upright. */
+  MOTION['bb-overhead-squat'] = (t, b) => {
+    const J = {};
+    const k = at([[0, { shin: 3, knee: 18, trunk: 2 }], [1, { shin: 34, knee: 116, trunk: 24 }]], t);
+    const fr = stand(J, b, { stance: 0.22, toeOut: 18, ...k, head: -2 });
+    const shC = mix(J.shoulderL, J.shoulderR, 0.5);
+    const half = 0.48, out = half - b.shW;                     // wide grip: hands well outside the shoulders
+    const bar = v(0.03 + 0.02 * t, shC.y + Math.sqrt(armReach(b) ** 2 - out * out) * 0.97, 0);
+    for (const S of ['L', 'R']) armTo(J, S, add(bar, v(0, 0, -side(S) * half)), add(mul(fr.left, side(S)), mul(fr.fwd, -0.3), v(0, -0.5, 0)));
+    J.props.barbell = { center: bar, halfWidth: 0.8 };
+    return J;
+  };
+  MOTION['kb-overhead-squat'] = (t, b) => {
+    const J = {};
+    const k = at([[0, { shin: 3, knee: 18, trunk: 2 }], [1, { shin: 30, knee: 108, trunk: 22 }]], t);
+    const fr = stand(J, b, { stance: 0.2, toeOut: 16, ...k, head: -2 });
+    const sh = J.shoulderR;
+    armTo(J, 'R', v(0.04, sh.y + armReach(b) * 0.97 * Math.cos(k.trunk * D * 0.5), sh.z - 0.02), add(mul(fr.left, -1), v(0, -0.5, 0)));
+    arm(J, b, 'L', fr, { abd: 40, flex: 20, elbow: 22 });
+    J.props.kettlebell = { pos: J.wristR };
+    return J;
+  };
+
+  /* ---- Kettlebell swing variants */
+  MOTION['kb-single-arm-swing'] = (t, b) => {
+    const J = MOTION['kb-swing'](t, b);
+    const fr = { left: v(0, 0, -1), up: norm(sub(J.neck, J.pelvis)), fwd: v(1, 0, 0) };
+    J.wristR = add(J.wristR, v(0, 0, -0.045));
+    J.props.kettlebell = { pos: J.wristR };
+    arm(J, b, 'L', { up: fr.up, fwd: norm(cross(fr.left, fr.up)), left: fr.left }, { abd: 30, flex: lerp(-10, 30, t), elbow: 30 });
+    return J;
+  };
+  /* American swing: the same hip drive, carried on until the bell is overhead with the arms by the ears. */
+  MOTION['kb-american-swing'] = (t, b) => {
+    const J = {};
+    const k = at([[0, { shin: 8, knee: 32, trunk: 58 }], [0.6, { shin: 1, knee: 18, trunk: -2 }], [1, { shin: 1, knee: 18, trunk: -2 }]], t);
+    const fr = stand(J, b, { stance: 0.2, toeOut: 12, ...k, head: lerp(-25, 6, t) });
+    const shC = mix(J.shoulderL, J.shoulderR, 0.5);
+    const ang = lerp(-10, 172, t) * D;
+    const hand = add(shC, v(Math.sin(ang) * armReach(b), -Math.cos(ang) * armReach(b), 0));
+    for (const S of ['L', 'R']) armTo(J, S, add(hand, mul(fr.left, side(S) * 0.045)), v(-1, 0, -side(S) * 0.1));
+    J.props.kettlebell = { pos: hand };
+    return J;
+  };
+  /* Kettlebell sumo deadlift: wide stance, bell on the floor between the feet; hinge and bend the knees to grip the
+     handle with both hands, flat back, then stand tall. */
+  MOTION['kb-sumo-deadlift'] = (t, b) => {
+    const J = {};
+    const k = at([[0, { shin: 4, knee: 24, trunk: 2 }], [1, { shin: 18, knee: 96, trunk: 48 }]], t);
+    stand(J, b, { stance: 0.3, toeOut: 30, ...k, head: lerp(-2, -16, t) });
+    const shC = mix(J.shoulderL, J.shoulderR, 0.5);
+    const hand = v(shC.x + 0.02, Math.max(0.3, shC.y - armReach(b) * 0.98), 0);
+    for (const S of ['L', 'R']) armTo(J, S, add(hand, v(0, 0, -side(S) * 0.045)), v(-1, 0, -side(S) * 0.2));
+    J.props.kettlebell = { pos: hand };
+    return J;
+  };
+  /* ---- Woodchopper: one dumbbell held in both hands, from high over the right shoulder diagonally down across the
+     body to outside the left knee, turning the torso and pivoting the back foot; arms long. */
+  MOTION['db-woodchopper'] = (t, b) => {
+    const J = {};
+    const k = at([[0, { shin: 3, knee: 20, trunk: 0 }], [1, { shin: 22, knee: 78, trunk: 40 }]], t);
+    stand(J, b, { stance: 0.2, toeOut: 12, ...k, head: -6 });
+    const up = norm(sub(J.neck, J.pelvis));
+    const turn = lerp(-38, 32, t);
+    const fr = torso(J, b, J.pelvis, up, rot(norm(cross(v(0, 0, -1), up)), up, turn), { head: -6 });
+    J.hipL = add(J.pelvis, v(0, 0, -b.hipW)); J.hipR = add(J.pelvis, v(0, 0, b.hipW));
+    const high = add(J.shoulderR, v(0.12, 0.3, 0.1)), low = v(0.36, 0.66, -0.14);
+    const hand = mix(high, low, smooth(t));
+    for (const S of ['L', 'R']) armTo(J, S, add(hand, v(0, 0, -side(S) * 0.05)), add(mul(fr.fwd, -0.4), v(0, -1, 0)));
+    J.props.gobletDumbbell = { top: add(hand, v(0, 0.02, 0)), bottom: add(hand, v(0, -0.25, 0)) };
+    return J;
+  };
+  /* ---- Suitcase carry: one heavy kettlebell in one hand, walking tall without leaning toward it. */
+  MOTION['kb-farmers-carry'] = (t, b) => {
+    const J = MOTION['other-farmers-carry'](t, b);
+    delete J.props.pairDumbbells;
+    J.props.kettlebell = { pos: J.wristR };
+    return J;
+  };
+  /* ---- Neutral-grip pull-up: palms facing on parallel handles about shoulder width; chest to the handles. */
+  MOTION['bw-neutral-pullup'] = (t, b) => {
+    const J = MOTION['bw-pullup'](t, b);
+    for (const S of ['L', 'R']) J['wrist' + S] = v(J['wrist' + S].x, J['wrist' + S].y, -side(S) * b.shW * 1.05);
+    return J;
+  };
+
   window.PulseLiftMotion = {
     BODY,
     has: (id) => !!MOTION[id],

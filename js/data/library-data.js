@@ -256,17 +256,17 @@ const EXERCISE_LIBRARY_DATA = [
     'Bend elbows inward so the inner ends of the dumbbells touch your chest without moving upper arms.',
     'Snap elbows back to full extension to isolate the lateral and medial tricep heads.'
   ]),
-  makeEx('dumbbell', 'DB-34', 'db-walking-lunge', 'reverse-lunges', 'Dumbbell', 'Dumbbell Walking Lunges', '3 × 12 steps / leg', 'Compound', 'Intermediate', ['quads', 'glutes'], ['hamstrings', 'calves', 'forearms'], [
+  makeEx('dumbbell', 'DB-34', 'db-walking-lunge', 'db-walking-lunge', 'Dumbbell', 'Dumbbell Walking Lunges', '3 × 12 steps / leg', 'Compound', 'Intermediate', ['quads', 'glutes'], ['hamstrings', 'calves', 'forearms'], [
     'Hold dumbbells at your sides with proud posture and take a controlled stride forward.',
     'Lower until your back knee hovers 1 inch above the floor.',
     'Drive through your front foot to step directly into the next forward lunge.'
   ]),
-  makeEx('dumbbell', 'DB-35', 'db-bulgarian-split-squat', 'reverse-lunges', 'Dumbbell', 'Dumbbell Bulgarian Split Squat', '3 × 8–12 / leg', 'Compound', 'Intermediate', ['quads', 'glutes'], ['hamstrings', 'calves', 'core'], [
+  makeEx('dumbbell', 'DB-35', 'db-bulgarian-split-squat', 'db-bulgarian-split-squat', 'Dumbbell', 'Dumbbell Bulgarian Split Squat', '3 × 8–12 / leg', 'Compound', 'Intermediate', ['quads', 'glutes'], ['hamstrings', 'calves', 'core'], [
     'Elevate your rear foot laces-down on a bench behind you and hold dumbbells at your sides.',
     'Lower your hips down and slightly back until your front thigh is parallel to the floor.',
     'Drive hard through your front foot—lean torso slightly forward for glutes or stay upright for quads.'
   ]),
-  makeEx('dumbbell', 'DB-36', 'db-step-up', 'reverse-lunges', 'Dumbbell', 'Dumbbell Box / Bench Step-Ups', '3 × 10 / leg', 'Compound', 'Beginner', ['quads', 'glutes'], ['hamstrings', 'calves'], [
+  makeEx('dumbbell', 'DB-36', 'db-step-up', 'db-step-up', 'Dumbbell', 'Dumbbell Box / Bench Step-Ups', '3 × 10 / leg', 'Compound', 'Beginner', ['quads', 'glutes'], ['hamstrings', 'calves'], [
     'Place your entire working foot flat on a knee-height box or bench.',
     'Lean slightly forward and drive through the elevated heel without pushing off the back foot.',
     'Lower yourself back down over 2–3 seconds under strict single-leg control.'
@@ -291,7 +291,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Lower heels into a deep 2-second stretch, then press up high onto your big toes.',
     'Pause 1 second at peak plantarflexion on every rep.'
   ]),
-  makeEx('dumbbell', 'DB-41', 'db-thruster', 'overhead-press', 'Dumbbell', 'Dumbbell Full-Body Thrusters', '3 × 10–12 reps', 'Compound', 'Intermediate', ['quads', 'glutes', 'frontDelts'], ['triceps', 'core'], [
+  makeEx('dumbbell', 'DB-41', 'db-thruster', 'db-thruster', 'Dumbbell', 'Dumbbell Full-Body Thrusters', '3 × 10–12 reps', 'Compound', 'Intermediate', ['quads', 'glutes', 'frontDelts'], ['triceps', 'core'], [
     'Hold dumbbells at shoulder height and descend into a full front squat.',
     'Drive explosively out of the bottom and transfer leg momentum directly into an overhead press.',
     'Lower weights back to shoulders smoothly as you descend into the next rep.'
@@ -311,7 +311,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Allow the dumbbell to slide down the outside of your thigh by laterally flexing your spine.',
     'Contract the opposite obliques and quadratus lumborum to pull your torso upright.'
   ]),
-  makeEx('dumbbell', 'DB-45', 'db-woodchopper', 'other-medball-slam', 'Dumbbell', 'Dumbbell Rotational Woodchopper', '3 × 12 / side', 'Core & Mobility', 'Beginner', ['core', 'frontDelts'], ['glutes', 'quads'], [
+  makeEx('dumbbell', 'DB-45', 'db-woodchopper', 'db-woodchopper', 'Dumbbell', 'Dumbbell Rotational Woodchopper', '3 × 12 / side', 'Core & Mobility', 'Beginner', ['core', 'frontDelts'], ['glutes', 'quads'], [
     'Hold one dumbbell with both hands near your outside knee in a quarter squat.',
     'Pivot your back foot and drive diagonally across your body to lift the bell overhead.',
     'Control the diagonal return path with braced obliques.'
@@ -345,7 +345,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Keep your core 100% braced on the box (do not rock or relax spinal tension).',
     'Explode upward from the dead-stop pause to build concentric starting strength.'
   ]),
-  makeEx('barbell', 'BB-06', 'bb-overhead-squat', 'bb-overhead-press', 'Barbell', 'Barbell Snatch-Grip Overhead Squat', '3 × 5–8 reps', 'Compound', 'Advanced', ['quads', 'glutes', 'frontDelts', 'sideDelts'], ['upperBack', 'core', 'lowerBack'], [
+  makeEx('barbell', 'BB-06', 'bb-overhead-squat', 'bb-overhead-squat', 'Barbell', 'Barbell Snatch-Grip Overhead Squat', '3 × 5–8 reps', 'Compound', 'Advanced', ['quads', 'glutes', 'frontDelts', 'sideDelts'], ['upperBack', 'core', 'lowerBack'], [
     'Hold the barbell locked out overhead with a wide snatch grip and active upward shoulder press.',
     'Descend into a full squat while keeping the bar stacked directly over your mid-foot.',
     'The ultimate test of ankle, hip, and thoracic mobility paired with full-body stability.'
@@ -355,12 +355,12 @@ const EXERCISE_LIBRARY_DATA = [
     'Keep torso upright and drive knees forward as you pull the bar up the back of your legs.',
     'Old-school quad builder invented by George Hackenschmidt.'
   ]),
-  makeEx('barbell', 'BB-08', 'bb-lunge', 'reverse-lunges', 'Barbell', 'Barbell Back-Rack Reverse Lunge', '3 × 8 / leg', 'Compound', 'Intermediate', ['quads', 'glutes'], ['hamstrings', 'core', 'lowerBack'], [
+  makeEx('barbell', 'BB-08', 'bb-lunge', 'bb-lunge', 'Barbell', 'Barbell Back-Rack Reverse Lunge', '3 × 8 / leg', 'Compound', 'Intermediate', ['quads', 'glutes'], ['hamstrings', 'core', 'lowerBack'], [
     'Secure the barbell across your upper traps just like a back squat.',
     'Step backward into a controlled lunge while keeping your torso tall and hips square.',
     'Drive through the lead heel to return to the starting position.'
   ]),
-  makeEx('barbell', 'BB-09', 'bb-split-squat', 'reverse-lunges', 'Barbell', 'Barbell Bulgarian Split Squat', '3 × 8 / leg', 'Compound', 'Advanced', ['quads', 'glutes'], ['hamstrings', 'core'], [
+  makeEx('barbell', 'BB-09', 'bb-split-squat', 'bb-split-squat', 'Barbell', 'Barbell Bulgarian Split Squat', '3 × 8 / leg', 'Compound', 'Advanced', ['quads', 'glutes'], ['hamstrings', 'core'], [
     'Elevate your rear foot on a bench with a loaded barbell across your upper back.',
     'Descend under strict control to full single-leg depth.',
     'Drive straight up to build unilateral leg size and hip stability.'
@@ -455,7 +455,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Tuck chin slightly back as the bar clears your forehead, then push head "through the window".',
     'Keep quads, glutes, and abs locked tight to form a rigid pillar from floor to bar.'
   ]),
-  makeEx('barbell', 'BB-28', 'bb-push-press', 'bb-overhead-press', 'Barbell', 'Barbell Explosive Push Press', '4 × 5–6 reps', 'Compound', 'Intermediate', ['frontDelts', 'sideDelts', 'triceps'], ['quads', 'glutes', 'core'], [
+  makeEx('barbell', 'BB-28', 'bb-push-press', 'bb-push-press', 'Barbell', 'Barbell Explosive Push Press', '4 × 5–6 reps', 'Compound', 'Intermediate', ['frontDelts', 'sideDelts', 'triceps'], ['quads', 'glutes', 'core'], [
     'Dip knees 4 inches with an upright torso, then drive violently through the floor.',
     'Use the leg drive impulse to launch the heavy barbell overhead to lockout.',
     'Lower back to the front rack under control to build total-body overhead power.'
@@ -504,17 +504,17 @@ const EXERCISE_LIBRARY_DATA = [
     'Snap hips forward explosively into a standing plank; let the bell float to chest height.',
     'Wait until wrists nearly touch your hips before hinging back for the next rep.'
   ]),
-  makeEx('kettlebell', 'KB-02', 'kb-single-arm-swing', 'kb-swing', 'Kettlebell', 'Single-Arm Kettlebell Swing', '3 × 10 / arm', 'Compound', 'Intermediate', ['glutes', 'hamstrings', 'core'], ['lowerBack', 'forearms', 'upperBack'], [
+  makeEx('kettlebell', 'KB-02', 'kb-single-arm-swing', 'kb-single-arm-swing', 'Kettlebell', 'Single-Arm Kettlebell Swing', '3 × 10 / arm', 'Compound', 'Intermediate', ['glutes', 'hamstrings', 'core'], ['lowerBack', 'forearms', 'upperBack'], [
     'Hike and swing the kettlebell with one hand while shadowing with your free arm.',
     'Pack your working shoulder into its socket and resist torso rotation at the bottom and top.',
     'Builds anti-rotational core strength alongside explosive hip power.'
   ]),
-  makeEx('kettlebell', 'KB-03', 'kb-american-swing', 'kb-swing', 'Kettlebell', 'American Overhead Kettlebell Swing', '3 × 12–15 reps', 'Compound', 'Intermediate', ['glutes', 'hamstrings', 'frontDelts', 'upperBack'], ['core', 'lowerBack'], [
+  makeEx('kettlebell', 'KB-03', 'kb-american-swing', 'kb-american-swing', 'Kettlebell', 'American Overhead Kettlebell Swing', '3 × 12–15 reps', 'Compound', 'Intermediate', ['glutes', 'hamstrings', 'frontDelts', 'upperBack'], ['core', 'lowerBack'], [
     'Drive the kettlebell from the hip hinge all the way to overhead lockout with ears between arms.',
     'Keep ribs braced at the top so the overhead finish comes from shoulders and thoracic extension.',
     'Guide the bell back down through the hip hinge smoothly.'
   ]),
-  makeEx('kettlebell', 'KB-04', 'kb-sumo-deadlift', 'kb-swing', 'Kettlebell', 'Kettlebell Sumo Deadlift', '3 × 12–15 reps', 'Compound', 'Beginner', ['glutes', 'hamstrings', 'quads'], ['lowerBack', 'core', 'forearms'], [
+  makeEx('kettlebell', 'KB-04', 'kb-sumo-deadlift', 'kb-sumo-deadlift', 'Kettlebell', 'Kettlebell Sumo Deadlift', '3 × 12–15 reps', 'Compound', 'Beginner', ['glutes', 'hamstrings', 'quads'], ['lowerBack', 'core', 'forearms'], [
     'Stand with feet wide and the kettlebell centered directly between your ankles.',
     'Hinge hips back, grip the handle, and break the handle in half to engage your lats.',
     'Stand tall by driving heels into the floor.'
@@ -539,12 +539,12 @@ const EXERCISE_LIBRARY_DATA = [
     'Shift hips laterally into a deep squat on one leg while keeping the opposite leg straight with toes pulled up.',
     'Improves hip mobility, adductor strength, and frontal-plane knee stability.'
   ]),
-  makeEx('kettlebell', 'KB-09', 'kb-tactical-lunge', 'reverse-lunges', 'Kettlebell', 'Kettlebell Pass-Through Tactical Lunge', '3 × 10 / leg', 'Compound', 'Intermediate', ['quads', 'glutes'], ['hamstrings', 'core', 'forearms'], [
+  makeEx('kettlebell', 'KB-09', 'kb-tactical-lunge', 'kb-tactical-lunge', 'Kettlebell', 'Kettlebell Pass-Through Tactical Lunge', '3 × 10 / leg', 'Compound', 'Intermediate', ['quads', 'glutes'], ['hamstrings', 'core', 'forearms'], [
     'Step backward into a reverse lunge while passing the kettlebell underneath your front thigh.',
     'Stand tall and alternate legs on the next repetition.',
     'Challenges single-leg balance and anti-lateral-flexion core control.'
   ]),
-  makeEx('kettlebell', 'KB-10', 'kb-overhead-squat', 'kb-clean-press', 'Kettlebell', 'Single-Arm Kettlebell Overhead Squat', '3 × 6 / arm', 'Compound', 'Advanced', ['quads', 'glutes', 'frontDelts', 'core'], ['upperBack', 'sideDelts'], [
+  makeEx('kettlebell', 'KB-10', 'kb-overhead-squat', 'kb-overhead-squat', 'Kettlebell', 'Single-Arm Kettlebell Overhead Squat', '3 × 6 / arm', 'Compound', 'Advanced', ['quads', 'glutes', 'frontDelts', 'core'], ['upperBack', 'sideDelts'], [
     'Lock one kettlebell out overhead with bicep by your ear and wrist straight.',
     'Keep the overhead arm vertical as you descend into a full-depth squat.',
     'Demands exceptional thoracic extension and shoulder stability.'
@@ -559,7 +559,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Press both bells overhead to lockout while keeping ribs stacked over your pelvis.',
     'Pull the bells actively back down into the rack using your lats.'
   ]),
-  makeEx('kettlebell', 'KB-13', 'kb-push-press', 'kb-clean-press', 'Kettlebell', 'Kettlebell Push Press & Jerk', '3 × 8 / arm', 'Compound', 'Intermediate', ['frontDelts', 'sideDelts', 'triceps', 'quads'], ['glutes', 'core', 'calves'], [
+  makeEx('kettlebell', 'KB-13', 'kb-push-press', 'kb-push-press', 'Kettlebell', 'Kettlebell Push Press & Jerk', '3 × 8 / arm', 'Compound', 'Intermediate', ['frontDelts', 'sideDelts', 'triceps', 'quads'], ['glutes', 'core', 'calves'], [
     'Dip knees slightly and drive through heels to launch the kettlebell from rack to overhead.',
     'Lock the elbow out crisp overhead while absorbing the force with a braced core.',
     'Allows you to handle heavier bells and train explosive triple extension.'
@@ -614,7 +614,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Extend elbows straight overhead to full lockout without flaring ribs.',
     'Great finisher for the long head of the triceps.'
   ]),
-  makeEx('kettlebell', 'KB-24', 'kb-farmers-carry', 'other-farmers-carry', 'Kettlebell', 'Kettlebell Suitcase & Rack Carry', '3 × 40m / side', 'Compound', 'Beginner', ['core', 'forearms', 'upperBack'], ['glutes', 'quads', 'calves'], [
+  makeEx('kettlebell', 'KB-24', 'kb-farmers-carry', 'kb-farmers-carry', 'Kettlebell', 'Kettlebell Suitcase & Rack Carry', '3 × 40m / side', 'Compound', 'Beginner', ['core', 'forearms', 'upperBack'], ['glutes', 'quads', 'calves'], [
     'Hold a heavy kettlebell in one hand at your side (Suitcase) or at chest height (Rack).',
     'Walk tall with level shoulders—resist leaning toward or away from the weight.',
     'Fires the quadratus lumborum and obliques intensely.'
@@ -683,7 +683,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Pull your chest all the way up to the bar by driving elbows down and back.',
     'Places the biceps and lower lats in their strongest mechanical line of pull.'
   ]),
-  makeEx('bodyweight', 'BW-11', 'bw-neutral-pullup', 'bw-pullup', 'Bodyweight', 'Neutral-Grip Parallel Pull-Ups', '3 × 8–12 reps', 'Compound', 'Intermediate', ['lats', 'biceps', 'forearms'], ['upperBack', 'core'], [
+  makeEx('bodyweight', 'BW-11', 'bw-neutral-pullup', 'bw-neutral-pullup', 'Bodyweight', 'Neutral-Grip Parallel Pull-Ups', '3 × 8–12 reps', 'Compound', 'Intermediate', ['lats', 'biceps', 'forearms'], ['upperBack', 'core'], [
     'Grip parallel handles with palms facing each other.',
     'Joint-friendly shoulder position that heavily recruits lats, biceps, and brachioradialis.',
     'Control the eccentric lowering for 2–3 seconds.'
@@ -703,12 +703,12 @@ const EXERCISE_LIBRARY_DATA = [
     'Use a 3-second lowering tempo and pause 1 second at the bottom to build knee control.',
     'Drive up briskly while keeping knees tracking in line with mid-foot.'
   ]),
-  makeEx('bodyweight', 'BW-15', 'bw-bulgarian-split', 'reverse-lunges', 'Bodyweight', 'Bodyweight Bulgarian Split Squat', '3 × 12–15 / leg', 'Compound', 'Beginner', ['quads', 'glutes'], ['hamstrings', 'calves'], [
+  makeEx('bodyweight', 'BW-15', 'bw-bulgarian-split', 'bw-bulgarian-split', 'Bodyweight', 'Bodyweight Bulgarian Split Squat', '3 × 12–15 / leg', 'Compound', 'Beginner', ['quads', 'glutes'], ['hamstrings', 'calves'], [
     'Elevate your rear foot on a couch, chair, or bench behind you.',
     'Lower into a deep single-leg squat while keeping your front foot flat.',
     'High-rep unilateral leg builder requiring zero external equipment.'
   ]),
-  makeEx('bodyweight', 'BW-16', 'bw-pistol-squat', 'bw-squat', 'Bodyweight', 'Single-Leg Pistol Squat', '3 × 5 / leg', 'Compound', 'Advanced', ['quads', 'glutes', 'core'], ['hamstrings', 'calves'], [
+  makeEx('bodyweight', 'BW-16', 'bw-pistol-squat', 'bw-pistol-squat', 'Bodyweight', 'Single-Leg Pistol Squat', '3 × 5 / leg', 'Compound', 'Advanced', ['quads', 'glutes', 'core'], ['hamstrings', 'calves'], [
     'Balance on one leg while extending your non-working leg straight out in front of you.',
     'Sit all the way down into a full-depth single-leg squat with arms reaching forward.',
     'Drive through your mid-foot to stand back up on one leg.'
@@ -718,7 +718,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Lean backward by bending only at the knees to place an intense stretch on the rectus femoris.',
     'Extend knees to pull yourself back up (hold a post for balance if needed).'
   ]),
-  makeEx('bodyweight', 'BW-18', 'bw-lunge', 'reverse-lunges', 'Bodyweight', 'Bodyweight Walking & Reverse Lunges', '3 × 15 / leg', 'Compound', 'Beginner', ['quads', 'glutes'], ['hamstrings', 'calves'], [
+  makeEx('bodyweight', 'BW-18', 'bw-lunge', 'bw-lunge', 'Bodyweight', 'Bodyweight Walking & Reverse Lunges', '3 × 15 / leg', 'Compound', 'Beginner', ['quads', 'glutes'], ['hamstrings', 'calves'], [
     'Step backward or forward with an upright torso until both knees bend to 90°.',
     'Push through the front heel and squeeze glutes at the top.',
     'Perform with continuous rhythm for lower-body endurance.'
@@ -738,7 +738,7 @@ const EXERCISE_LIBRARY_DATA = [
     'Sink into a deep 2-second heel stretch, then press all the way up onto the ball of your foot.',
     'Single-leg loading doubles the resistance without needing weights.'
   ]),
-  makeEx('bodyweight', 'BW-22', 'bw-jump-squat', 'bw-squat', 'Bodyweight', 'Plyometric Squat Jumps', '3 × 10–12 reps', 'Compound', 'Intermediate', ['quads', 'glutes', 'calves'], ['hamstrings', 'core'], [
+  makeEx('bodyweight', 'BW-22', 'bw-jump-squat', 'bw-jump-squat', 'Bodyweight', 'Plyometric Squat Jumps', '3 × 10–12 reps', 'Compound', 'Intermediate', ['quads', 'glutes', 'calves'], ['hamstrings', 'core'], [
     'Drop rapidly into a quarter-to-half squat and swing arms back.',
     'Explode vertically into the air with full hip, knee, and ankle extension.',
     'Land softly on mid-foot with bent knees to absorb force quietly.'
