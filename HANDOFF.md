@@ -18,7 +18,11 @@ Written 30 November 2026, last updated 11 December 2026: step 7 items 1 and 2 ar
    Original note: **Written guide per exercise** (phases with cue and breath, common mistake, other mistakes), shown in the Studio panel (`#humanStudioInfo`, `fillHumanStudioInfo` in `js/tracker.js`). A mistake demo needs a `flare` input in the motion builders.
 3. Re-capture posters after motion changes: `ONLY_POSES=1 node tools/capture-posters.mjs prototype/posters <chromeProfileDir>` with the server on port 8766. Steps 1–5, 6a and 6b are done, committed and pushed. The user wants steps run back to back without asking, until usage reaches about 90%. Optional follow-ups to step 4 are listed under step 4 below. Commits and pushes to `feature/human-model` happen without asking the user.
 
-## Merge plan: `feature/human-model` into `main` (planned 11 Dec, NOT done: waits for the user's go)
+## Merge: `feature/human-model` into `main` (DONE 11 Dec, fast-forward, the user's choice)
+
+**Done 11 Dec:** tag `pre-human-model` (= old `main`, `2876884`) pushed as the rollback point; `main` fast-forwarded to `051a49f` and pushed. `main` matched the tested working copy file for file (238 files) and holds no ZZZ models or personal data. Still to do: the user runs the app from `main`, hard-reloads once and confirms the history is there; delete `feature/human-model` after about a week (from 18 Dec) if nothing is wrong. This handoff note itself was committed to the feature branch only, so `main` is one docs commit behind. Rollback if needed: `git revert` the range, or (with the user's OK) reset `main` to `pre-human-model` and force-push.
+
+Plan as written before the merge:
 
 Facts checked 11 Dec: `main` (last commit `2876884`, 29 Oct) has no commits that the branch lacks, so the merge is conflict-free (37 commits, 238 files). Saved data is compatible: both use the same four localStorage keys (`pulselift_workout_state_v1`, `pulselift_workout_history_v1`, `..._shadow_v1`, `pulselift_backup_snapshots_v1`) and `server.py` is unchanged, so history and `workout-backup.json` carry over. The service worker moves from cache v19 to v48 and deletes the old cache on activate (reload once). The repo is public and `main` is not protected; there is no GitHub Pages deploy. No ZZZ models, password or personal data are in the branch; its `.gitignore` adds `prototype/models/zzz/`.
 
@@ -63,7 +67,7 @@ Open choice: whether internal notes (`HANDOFF.md`, `TO-BE-CONTINUED.md`; `REPORT
 
 Rules for these files: function declarations can live in any file. A top-level statement that *runs at load time* may only use things from files loaded before it (or earlier in the same file). Converting to ES modules would be a later, separate change.
 
-Branch: `feature/human-model` (never merge into `main` until the rebuild is finished and reviewed).
+Branch: `feature/human-model`, fast-forwarded into `main` on 11 Dec.
 
 ## Decision (30 November 2026)
 
@@ -101,7 +105,7 @@ Each step is a separate commit on `feature/human-model`.
 
 - Never commit or publish `prototype/models/zzz/`: the models are miHoYo's and cannot be redistributed.
 - `workout-backup.json` and `backups/` are personal data and git-ignored. Opening the app rewrites `workout-backup.json`.
-- Work in `D:\CODES\workout-tracker` (no git), test locally, then copy to the clone and commit. Never push to `main`.
+- Work in `D:\CODES\workout-tracker` (no git), test locally, then copy to the clone and commit. Push only to a feature branch; `main` changes only when the user explicitly says so (the 11 Dec merge was such a one-off).
 - `sw.js` must keep skipping `/prototype/` (or whatever path the new 3D files use), or stale files get served.
 
 ## Open questions for the user
