@@ -8,7 +8,7 @@ A 2-day full-body workout routine (Day A and Day B) as an installable web app.
 - Rest timer with presets (compound, upper/lunges, long rest)
 - Works offline and can be installed to the home screen (PWA)
 
-Built with plain HTML, CSS and JavaScript. No libraries, no build step.
+Built with plain HTML, CSS and JavaScript, plus Three.js (included) for the 3D Human. No build step to run it.
 
 ## Run
 

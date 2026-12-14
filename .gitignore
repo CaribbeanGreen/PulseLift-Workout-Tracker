@@ -10,3 +10,6 @@ __pycache__/
 
 # Game character models: local only, their terms forbid redistribution
 prototype/models/zzz/
+
+# Built by tools/build-site.mjs
+_site/

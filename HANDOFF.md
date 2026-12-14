@@ -22,20 +22,29 @@ Written 30 November 2026, last updated 11 December 2026: step 7 items 1 and 2 ar
 
 The user found the grey bald mannequin goofy. `prototype/look.js` (new, shared by `proto.js` and `retarget.js`) now dresses the same CC0 mesh in code, with no new textures or models: `shapeHuman` (arms 13% slimmer, head 7% larger, baked into the rest mesh before anything is measured), `dressHuman` (skin tone, painted short hair and socks, eyes, thinner brows, shorts cut from the body mesh and smoothed outward, lofted trainers bending at the ball of the foot) and `studio` (lights, reflections, floor for `retarget.js`). Muscle glow in the full guides still shows through the shorts, dimmed. All colours are drawn by rest-pose position (`aLook`). Render checks: `tools/render-sheets.mjs`. All card posters were recaptured. Cache v49. Bump `look.js?v=` in BOTH importers when it changes.
 
-## Hosting plan (14 Dec, NOT done: waits for the user's go)
+## Getting online (fixes DONE 14 Dec on `feature/go-online`; NOT online, NOT merged)
 
-Tested 14 Dec: `main` served by a plain static server from a sub-folder, fresh phone-size browser. Page, Studio and saving work, and after one visit everything works offline. `/api/backup` fails harmlessly (404/501). No outside hosts are contacted.
+Branch `feature/go-online` starts from `feature/human-polish`, so merging it brings the polished Human too.
 
-**Recommended: GitHub Pages at `pulselift.aimanjamal.com`.** Free, the repo is already public, `main` deploys itself. A subdomain, not `aimanjamal.com/PulseLift-Workout-Tracker/`, because a shared address would share browser storage with the portfolio, and `sw.js` deletes every cache at its address that is not its own.
+**Choice: GitHub Pages at `pulselift.aimanjamal.com`.** Free, the repo is already public. A subdomain, not `aimanjamal.com/PulseLift-Workout-Tracker/`, because a shared address shares browser storage with the portfolio.
 
-Fix before going live:
-1. **First-run history.** `getInitialTwoDaysHistory()` in `js/storage.js` gives every new visitor the user's own sessions of 24 and 25 Oct. Seed them only on localhost, start empty elsewhere, and hide the "Restore 2-Day History" action there. (They are already in the public repo's history.)
-2. **Backup wording.** `js/history.js` promises a disk file backup that only exists with `server.py`. Online, say data stays in this browser and show an Export reminder; skip the `/api/backup` calls.
-3. **Service worker.** Delete only caches starting with `pulselift-`.
-4. **Deploy only the app** (GitHub Actions artifact), leaving out `docs/`, `tools/`, handoff notes and `server.py`.
-5. **Short notes on the page:** general fitness information, not medical advice; where data is kept; model credit (Quaternius, CC0).
+Done:
+1. **Local or online** is decided by `IS_LOCAL_APP` in `js/storage.js` (localhost, home-network address or opened file = local). `http://pulselift.localhost:<port>` counts as online on purpose, to try the online version on this PC with separate storage.
+2. **Starter history** (the user's sessions of 24 and 25 Oct) moved to `js/data/local-history.js`. Used only locally, never deployed. Online starts empty and has no "Restore 2-Day History" buttons. (The sessions are still readable in the public repo and its git history.)
+3. **Backups online:** no `/api/backup` calls; the History wording says data is only in this browser; a reminder shows until a backup file is exported, and again after 14 days (`getExportReminder`).
+4. **Clear History online** now stays cleared after a reload (it used to come back from the newest restore point). Local behaviour is unchanged: there a cleared history can still come back on reload.
+5. **`sw.js`** (cache v50) deletes only old `pulselift-` caches.
+6. **Footer** on the app: safety note, where data is kept, credits.
+7. **Deploy:** `tools/build-site.mjs` copies only the app to a folder, drops lines marked `local-only`, and stops if ZZZ models, backups or the starter history got in. `.github/workflows/pages.yml` runs it on pushes to `main`, and skips itself until Pages is enabled. The workflow has NOT run yet.
 
-Steps: fix 1-5 on a branch -> local check by the user -> merge -> enable Pages -> Cloudflare DNS: CNAME `pulselift` -> `caribbeangreen.github.io`, DNS only (grey cloud) until the certificate is issued -> set the custom domain, enforce HTTPS -> install on the phone, export on the PC, import on the phone. PC and phone do NOT sync; sync would need accounts and a real backend (later, if wanted). `server.py` must never be exposed: it has no login.
+Tested 14 Dec in fresh phone-size browsers, online build and local: first visit, log, export reminder, clear, restore, import, reload, offline, Studio online and offline, no outside hosts, no failed requests.
+
+Try the online version on this PC:
+`node tools/build-site.mjs _site`, then `python -m http.server 8790 --bind 127.0.0.1 --directory _site`, then open `http://pulselift.localhost:8790` in Chrome.
+
+Left to do, each needs the user's go: user tries it -> merge to `main` -> enable Pages (Settings > Pages > Source: GitHub Actions) and run the workflow -> set the custom domain in Pages -> Cloudflare DNS: CNAME `pulselift` -> `caribbeangreen.github.io`, DNS only (grey cloud) until the certificate is issued -> enforce HTTPS -> export on the PC, import on the phone. PC and phone do NOT sync. `server.py` must never be exposed: it has no login.
+
+The ZZZ branch (`feature/zzz-anime-look`, local only, worktree `D:\CODES\workout-tracker-zzz`) should merge this in later; expect small clashes in `proto.js`, `sw.js` and `prototype/index.html`.
 
 ## Merge: `feature/human-model` into `main` (DONE 11 Dec, fast-forward, the user's choice)
 

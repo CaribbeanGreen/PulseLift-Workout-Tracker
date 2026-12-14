@@ -49,6 +49,13 @@ function normalizeHistoryEntry(entry) {
 
 let historyFilterPlan = 'all'; // 'all' | 'dayA' | 'dayB'
 
+function exportReminderHtml() {
+  const text = getExportReminder();
+  return text
+    ? `<p class="export-reminder">📥 ${text} Clearing this browser's data deletes your workouts, so download one now and then.</p>`
+    : '';
+}
+
 function renderHistoryPanel() {
   const countStr = String(workoutHistory.length);
   if (historyCountBadge) historyCountBadge.textContent = countStr;
@@ -66,9 +73,9 @@ function renderHistoryPanel() {
   const drawerVaultBar = `
     <div class="drawer-backup-bar">
       <div class="drawer-backup-status">
-        <span class="vault-pill vault-ok">🛡️ Auto-Backup ON</span>
+        <span class="vault-pill vault-ok">${IS_LOCAL_APP ? '🛡️ Auto-Backup ON' : '💾 Saved in this browser'}</span>
         <span class="drawer-backup-meta">${
-          backupVaultStatus.diskSynced ? 'Disk + IndexedDB + Local' : 'IndexedDB + Local Vault'
+          !IS_LOCAL_APP ? 'Only on this device' : backupVaultStatus.diskSynced ? 'Disk + IndexedDB + Local' : 'IndexedDB + Local Vault'
         }${backupVaultStatus.lastSavedAt ? ` · Saved ${backupVaultStatus.lastSavedAt}` : ''}</span>
       </div>
       <div class="drawer-backup-actions">
@@ -77,10 +84,11 @@ function renderHistoryPanel() {
             ? `<button type="button" class="btn-accent btn-xs" data-drawer-backup="restore-latest" data-snapshot-id="${latestSnap.snapshotId}">↺ Restore ${latestSnap.workoutHistory.length} Sessions (${escapeHtml(latestSnap.reason)})</button>`
             : ''
         }
-        <button type="button" class="btn-secondary btn-xs" data-drawer-backup="sync-recover" title="Auto-recover and merge from Disk & IndexedDB Vault">🔄 Sync / Recover</button>
+        <button type="button" class="btn-secondary btn-xs" data-drawer-backup="sync-recover" title="Check the saved copies and bring back any missing sessions">🔄 Sync / Recover</button>
         <button type="button" class="btn-secondary btn-xs" data-drawer-backup="export-json" title="Download backup JSON file">📥 Export .json</button>
       </div>
     </div>
+    ${exportReminderHtml()}
   `;
 
   if (workoutHistory.length === 0) {
@@ -338,7 +346,9 @@ function renderHistoryAnalysisPage() {
       ? `
       <div class="history-empty">
         <p>No ${historyFilterPlan === 'all' ? '' : historyFilterPlan === 'dayA' ? 'Plan A ' : 'Plan B '}workout sessions logged in this view.</p>
-        <button type="button" class="btn-accent btn-sm" data-history-action="restore-two-days">↺ Restore My 2-Day History (Plan A &amp; Plan B)</button>
+        ${HAS_STARTER_HISTORY
+          ? `<button type="button" class="btn-accent btn-sm" data-history-action="restore-two-days">↺ Restore My 2-Day History (Plan A &amp; Plan B)</button>`
+          : `<button type="button" class="btn-accent btn-sm" data-history-action="open-backfill-modal">📅 Log a past workout</button>`}
       </div>`
       : filteredEntries
           .map((entry) => {
@@ -390,9 +400,9 @@ function renderHistoryAnalysisPage() {
           <button type="button" class="btn-ghost btn-sm forgot-data-trigger-btn" data-history-action="open-backfill-modal" title="Forgot to key in a past workout? Click to pop out the Quick-Log & Backfill window">
             📅 Forgot to key in data?
           </button>
-          <button type="button" class="btn-ghost btn-sm" data-history-action="restore-two-days" title="Ensure only your real 2 logged days (Plan A & Plan B) are in history">
+          ${HAS_STARTER_HISTORY ? `<button type="button" class="btn-ghost btn-sm" data-history-action="restore-two-days" title="Ensure only your real 2 logged days (Plan A & Plan B) are in history">
             ↺ Keep Only My 2 Logged Days
-          </button>
+          </button>` : ''}
           <button type="button" class="btn-danger-outline btn-sm" data-history-action="clear-all">
             🗑️ Clear All
           </button>
@@ -509,18 +519,22 @@ function renderHistoryAnalysisPage() {
     <section class="analysis-panel-card backup-vault-card" aria-label="Auto-Backup and Data Recovery Vault">
       <div class="analysis-panel-header">
         <div>
-          <span class="exercise-order-badge">ZERO-DATA-LOSS PROTECTION SYSTEM</span>
-          <h3 class="analysis-panel-title">🛡️ Auto-Backup &amp; Recovery Vault (Survives Code Updates &amp; Cache Resets)</h3>
+          <span class="exercise-order-badge">${IS_LOCAL_APP ? 'ZERO-DATA-LOSS PROTECTION SYSTEM' : 'SAVED ON THIS DEVICE ONLY'}</span>
+          <h3 class="analysis-panel-title">${IS_LOCAL_APP ? '🛡️ Auto-Backup &amp; Recovery Vault (Survives Code Updates &amp; Cache Resets)' : '💾 Your data and backups'}</h3>
           <p class="backup-vault-desc">
-            Every logged workout and custom routine change is automatically backed up across <strong>4 independent layers</strong>: Disk File (<code>workout-backup.json</code>), Browser <code>IndexedDB</code>, Rolling Restore Snapshots, and Cross-Reload Session Memory. On every startup or code update, missing sessions are automatically recovered and merged.
+            ${IS_LOCAL_APP
+              ? `Every logged workout and custom routine change is automatically backed up across <strong>4 independent layers</strong>: Disk File (<code>workout-backup.json</code>), Browser <code>IndexedDB</code>, Rolling Restore Snapshots, and Cross-Reload Session Memory. On every startup or code update, missing sessions are automatically recovered and merged.`
+              : `Your workouts and routine are saved <strong>in this browser, on this device</strong>. They are not sent anywhere and do not sync between devices. Clearing the browser's data deletes them. To keep a copy or move to another phone or computer, download a backup file here and import it there.`}
           </p>
         </div>
         <div class="vault-status-badges">
-          <span class="vault-pill ${backupVaultStatus.diskSynced ? 'vault-ok' : 'vault-warn'}">
+          ${IS_LOCAL_APP ? `<span class="vault-pill ${backupVaultStatus.diskSynced ? 'vault-ok' : 'vault-warn'}">
             ${backupVaultStatus.diskSynced ? '🟢 Disk File Auto-Backup (workout-backup.json)' : '🟡 Disk Sync Standby'}
-          </span>
+          </span>` : ''}
           <span class="vault-pill ${backupVaultStatus.idbSynced ? 'vault-ok' : 'vault-warn'}">
-            ${backupVaultStatus.idbSynced ? '🟢 IndexedDB Vault Active' : '🟡 IndexedDB Standby'}
+            ${IS_LOCAL_APP
+              ? backupVaultStatus.idbSynced ? '🟢 IndexedDB Vault Active' : '🟡 IndexedDB Standby'
+              : backupVaultStatus.idbSynced ? '🟢 Second copy in this browser' : '🟡 Second copy not saved yet'}
           </span>
           <span class="vault-pill vault-ok">
             📸 ${backupSnapshots.length} Restore Point${backupSnapshots.length === 1 ? '' : 's'}
@@ -531,10 +545,11 @@ function renderHistoryAnalysisPage() {
         </div>
       </div>
 
+      ${exportReminderHtml()}
       <div class="backup-vault-toolbar">
         <div class="backup-vault-btn-group">
           <button type="button" class="btn-accent btn-sm" data-history-action="force-recover">
-            🔄 Sync &amp; Auto-Recover from Disk / Vaults
+            ${IS_LOCAL_APP ? '🔄 Sync &amp; Auto-Recover from Disk / Vaults' : '🔄 Check saved copies'}
           </button>
           <button type="button" class="btn-secondary btn-sm" data-history-action="create-snapshot">
             📸 Create Manual Restore Point
@@ -1090,7 +1105,9 @@ if (historyAnalysisPageContainer) {
       showToast(
         appState.autoDownloadBackupOnLog
           ? '✅ Auto-download .json backup enabled on every Workout Log!'
-          : 'Auto-download .json backup turned off (Disk & IndexedDB auto-backups remain active).'
+          : IS_LOCAL_APP
+            ? 'Auto-download .json backup turned off (Disk & IndexedDB auto-backups remain active).'
+            : 'Auto-download turned off. Your workouts are now only in this browser.'
       );
       return;
     }

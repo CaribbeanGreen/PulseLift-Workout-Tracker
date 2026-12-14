@@ -13,6 +13,8 @@ const STORAGE_STATE_KEY = 'pulselift_workout_state_v1';
 const STORAGE_HISTORY_KEY = 'pulselift_workout_history_v1';
 const STORAGE_SHADOW_HISTORY_KEY = 'pulselift_workout_history_shadow_v1';
 const STORAGE_SNAPSHOTS_KEY = 'pulselift_backup_snapshots_v1';
+const STORAGE_LAST_EXPORT_KEY = 'pulselift_last_export_v1';
+const STORAGE_CLEARED_KEY = 'pulselift_history_cleared_v1'; // set while the history is empty because the user cleared it
 const WINDOW_NAME_BACKUP_PREFIX = 'PULSELIFT_VAULT_V1:';
 const IDB_DB_NAME = 'PulseLiftVaultDB';
 const IDB_STORE_NAME = 'vault';
@@ -47,108 +49,13 @@ function getDefaultRoutineOrder() {
   };
 }
 
-function getInitialTwoDaysHistory() {
-  return [
-    {
-      id: 1792911800000,
-      dayKey: 'dayB',
-      dayTitle: 'Day B Full-Body Routine',
-      isoDate: '2026-10-25',
-      weekdayIdx: 6,
-      timestamp: 'Oct 25, 03:03 PM',
-      completedSets: 12,
-      totalSets: 12,
-      totalVolume: 1080,
-      exercises: [
-        {
-          id: 'rdls',
-          name: 'Romanian Deadlifts (RDLs)',
-          sets: [
-            { completed: true, weight: 20, reps: 10 },
-            { completed: true, weight: 20, reps: 10 },
-            { completed: true, weight: 20, reps: 10 }
-          ]
-        },
-        {
-          id: 'overhead-press',
-          name: 'Dumbbell Overhead Press',
-          sets: [
-            { completed: true, weight: 12, reps: 10 },
-            { completed: true, weight: 12, reps: 10 },
-            { completed: true, weight: 12, reps: 10 }
-          ]
-        },
-        {
-          id: 'reverse-lunges',
-          name: 'Dumbbell Reverse Lunges',
-          sets: [
-            { completed: true, weight: 14, reps: 10 },
-            { completed: true, weight: 14, reps: 10 },
-            { completed: true, weight: 14, reps: 10 }
-          ]
-        },
-        {
-          id: 'core-spinal-hang',
-          name: "Child's Pose & Lat Traction (No Bar)",
-          sets: [
-            { completed: true, weight: 0, reps: 45 },
-            { completed: true, weight: 0, reps: 45 },
-            { completed: true, weight: 0, reps: 45 }
-          ]
-        }
-      ]
-    },
-    {
-      id: 1792858000000,
-      dayKey: 'dayA',
-      dayTitle: 'Day A Full-Body Routine',
-      isoDate: '2026-10-24',
-      weekdayIdx: 5,
-      timestamp: 'Oct 24, 04:10 PM',
-      completedSets: 12,
-      totalSets: 12,
-      totalVolume: 1548,
-      exercises: [
-        {
-          id: 'goblet-squats',
-          name: 'Goblet Squats',
-          sets: [
-            { completed: true, weight: 20, reps: 12 },
-            { completed: true, weight: 20, reps: 12 },
-            { completed: true, weight: 20, reps: 12 }
-          ]
-        },
-        {
-          id: 'floor-press',
-          name: 'Dumbbell Floor Press',
-          sets: [
-            { completed: true, weight: 16, reps: 10 },
-            { completed: true, weight: 16, reps: 10 },
-            { completed: true, weight: 16, reps: 10 }
-          ]
-        },
-        {
-          id: 'bent-over-rows',
-          name: 'Dumbbell Bent-Over Rows',
-          sets: [
-            { completed: true, weight: 16, reps: 10 },
-            { completed: true, weight: 16, reps: 10 },
-            { completed: true, weight: 16, reps: 10 }
-          ]
-        },
-        {
-          id: 'core-decompression',
-          name: 'Core & Post-Workout Decompression',
-          sets: [
-            { completed: true, weight: 0, reps: 45 },
-            { completed: true, weight: 0, reps: 45 },
-            { completed: true, weight: 0, reps: 45 }
-          ]
-        }
-      ]
-    }
-  ];
-}
+/** True when the app runs from this computer or home network (server.py, or the file opened directly).
+    Online there is no disk backup and no built-in history: each visitor starts empty.
+    http://pulselift.localhost:<port> counts as online, so the online version can be tried on this PC. */
+const IS_LOCAL_APP =
+  window.location.protocol === 'file:' ||
+  /^(localhost|127(\.\d+){3}|\[::1\]|10(\.\d+){3}|192\.168(\.\d+){2}|172\.(1[6-9]|2\d|3[01])(\.\d+){2})$/.test(window.location.hostname);
+const HAS_STARTER_HISTORY = IS_LOCAL_APP && typeof getInitialTwoDaysHistory === 'function';
 
 function isSyntheticDemoEntry(item) {
   if (!item || typeof item !== 'object') return false;
@@ -372,6 +279,7 @@ async function readVaultIndexedDB() {
 }
 
 async function syncBackupToDiskServer(options = {}) {
+  if (!IS_LOCAL_APP) return false; // online there is no server to save to
   try {
     const res = await fetch('./api/backup', {
       method: 'POST',
@@ -523,7 +431,7 @@ function loadWorkoutHistory() {
       : [];
 
   const merged = mergeWorkoutHistories(primaryList, shadowList, winList);
-  if (merged.length === 0) {
+  if (merged.length === 0 && HAS_STARTER_HISTORY) {
     const twoDaySeed = getInitialTwoDaysHistory();
     try {
       localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(twoDaySeed));
@@ -545,6 +453,8 @@ function saveWorkoutHistory(options = {}) {
     if (workoutHistory.length > 0 || allowEmptyOverwrite) {
       localStorage.setItem(STORAGE_SHADOW_HISTORY_KEY, JSON.stringify(workoutHistory));
     }
+    if (workoutHistory.length > 0) localStorage.removeItem(STORAGE_CLEARED_KEY);
+    else if (allowEmptyOverwrite) localStorage.setItem(STORAGE_CLEARED_KEY, '1');
     if (workoutHistory.length > 0 && reason !== 'silent-merge') {
       createBackupSnapshot(reason);
     }
@@ -572,19 +482,21 @@ async function initAutoBackupAndRecovery(manualTrigger = false) {
     if (idbData) backupVaultStatus.idbSynced = true;
   } catch (_) {}
 
-  try {
-    const res = await fetch('./api/backup', { cache: 'no-store' });
-    if (res && res.ok) {
-      diskData = await res.json();
-      backupVaultStatus.diskSynced = true;
-    }
-  } catch (_) {
+  if (IS_LOCAL_APP) {
     try {
-      const fallbackRes = await fetch('./workout-backup.json', { cache: 'no-store' });
-      if (fallbackRes && fallbackRes.ok) {
-        diskData = await fallbackRes.json();
+      const res = await fetch('./api/backup', { cache: 'no-store' });
+      if (res && res.ok) {
+        diskData = await res.json();
+        backupVaultStatus.diskSynced = true;
       }
-    } catch (__) {}
+    } catch (_) {
+      try {
+        const fallbackRes = await fetch('./workout-backup.json', { cache: 'no-store' });
+        if (fallbackRes && fallbackRes.ok) {
+          diskData = await fallbackRes.json();
+        }
+      } catch (__) {}
+    }
   }
 
   const idbHistory = idbData && Array.isArray(idbData.workoutHistory) ? idbData.workoutHistory : [];
@@ -609,7 +521,10 @@ async function initAutoBackupAndRecovery(manualTrigger = false) {
   saveBackupSnapshotsList();
 
   // Also check top snapshot if current workoutHistory is empty
+  // (online, a history the visitor cleared on purpose stays cleared; restore points can still bring it back)
+  const clearedOnPurpose = !IS_LOCAL_APP && localStorage.getItem(STORAGE_CLEARED_KEY) === '1';
   const topSnapHistory =
+    !clearedOnPurpose &&
     workoutHistory.length === 0 &&
     idbHistory.length === 0 &&
     diskHistory.length === 0 &&
@@ -643,9 +558,24 @@ async function initAutoBackupAndRecovery(manualTrigger = false) {
     await syncBackupToDiskServer({ reason: 'startup-sync' });
     renderHistoryPanel();
     if (manualTrigger) {
-      showToast(`🛡️ Backup Vault Verified: ${workoutHistory.length} session${workoutHistory.length === 1 ? '' : 's'} synced across Disk, IndexedDB & LocalStorage.`);
+      const n = `${workoutHistory.length} session${workoutHistory.length === 1 ? '' : 's'}`;
+      showToast(
+        IS_LOCAL_APP
+          ? `🛡️ Backup Vault Verified: ${n} synced across Disk, IndexedDB & LocalStorage.`
+          : `🛡️ Checked: ${n} saved in this browser.`
+      );
     }
   }
+}
+
+/** Online only: how long ago a backup file was last downloaded, for the reminder in History. */
+function getExportReminder() {
+  if (IS_LOCAL_APP || workoutHistory.length === 0) return '';
+  let last = 0;
+  try { last = Number(localStorage.getItem(STORAGE_LAST_EXPORT_KEY)) || 0; } catch (_) {}
+  if (!last) return 'You have not downloaded a backup file yet.';
+  const days = Math.floor((Date.now() - last) / 86400000);
+  return days >= 14 ? `Your last backup file is ${days} days old.` : '';
 }
 
 function exportBackupJsonFile(customPrefix = 'pulselift-workout-backup') {
@@ -666,6 +596,8 @@ function exportBackupJsonFile(customPrefix = 'pulselift-workout-backup') {
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1500);
+  try { localStorage.setItem(STORAGE_LAST_EXPORT_KEY, String(Date.now())); } catch (_) {}
+  renderHistoryPanel();
 }
 
 function importBackupJsonData(rawJsonString) {

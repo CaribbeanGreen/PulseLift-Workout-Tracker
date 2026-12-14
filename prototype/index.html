@@ -139,7 +139,7 @@
         </ul>
       </section>
 
-      <p class="disclaimer">Prototype. The form notes follow standard coaching guidance but have not yet been reviewed by a qualified trainer.</p>
+      <p class="disclaimer">General fitness information, not medical advice. The form notes follow standard coaching guidance but have not yet been reviewed by a qualified trainer.</p>
     </aside>
   </main>
 
@@ -152,7 +152,8 @@
       var l = document.getElementById('loader');
       if (!l || l.classList.contains('hidden')) return;
       l.classList.add('error');
-      document.getElementById('loaderText').textContent = 'The 3D view did not start. Check that the local server is still running (python server.py 8765) and that you are online, then reload.';
+      document.getElementById('loaderText').textContent = 'The 3D view did not start. Check your connection, then reload.' +
+        (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? ' If it still fails, check that the local server is running (python server.py 8765).' : '');
     }, 9000);
   </script>
 </body>

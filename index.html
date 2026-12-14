@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
-  <link rel="stylesheet" href="style.css?v=34" />
+  <link rel="stylesheet" href="style.css?v=35" />
 </head>
 <body>
   <!-- Full-screen Visual Alert Flash Overlay when Timer hits 00:00 -->
@@ -114,7 +114,7 @@
       <div class="history-header">
         <div>
           <h3 class="history-title">Saved Workout History</h3>
-          <p class="history-subtitle">Auto-backed up across Disk (<code>workout-backup.json</code>), <code>IndexedDB</code> &amp; <code>localStorage</code></p>
+          <p class="history-subtitle">Saved automatically on this device. Export a file to keep a copy somewhere else.</p>
         </div>
         <div class="history-header-actions">
           <button id="clearHistoryBtn" class="btn-danger-outline btn-xs" type="button">Clear History</button>
@@ -478,6 +478,12 @@
     </div>
   </main>
 
+  <footer class="app-footer" aria-label="About PulseLift">
+    <p><strong>Train safely.</strong> This is general fitness information, not medical advice. If you are injured, pregnant or have a health condition, ask a doctor first. Stop if something hurts. The form notes have not yet been reviewed by a qualified trainer.</p>
+    <p><strong>Your data.</strong> Workouts are saved on this device and are not sent to anyone. There are no accounts, ads or tracking. Clearing the browser's data can delete them, so export a backup file from History now and then.</p>
+    <p><strong>Credits.</strong> 3D Human based on <a href="https://quaternius.com/packs/universalbasecharacters.html" target="_blank" rel="noopener noreferrer">Universal Base Characters</a> by Quaternius (CC0). 3D engine: <a href="https://threejs.org" target="_blank" rel="noopener noreferrer">Three.js</a> (MIT).</p>
+  </footer>
+
   <!-- Interactive 360° 3D Biomechanics Studio Modal -->
   <!-- 3D Studio with the Human model (rebuild step 6a): the form guide page embedded, for exercises
        that have a guide. Only one Human view runs at a time; closing it unloads the page. -->
@@ -713,12 +719,13 @@
   <script src="js/data/motion.js?v=22"></script>
   <script src="js/data/program.js?v=30"></script>
   <script src="js/data/library-data.js?v=25"></script>
-  <script src="js/storage.js?v=22"></script>
+  <script src="js/data/local-history.js?v=1"></script><!-- local-only -->
+  <script src="js/storage.js?v=23"></script>
   <script src="js/sound.js?v=22"></script>
   <script src="js/ui.js?v=22"></script>
   <script src="js/planner.js?v=22"></script>
   <script src="js/tracker.js?v=30"></script>
-  <script src="js/history.js?v=22"></script>
+  <script src="js/history.js?v=23"></script>
   <script src="js/timer.js?v=22"></script>
   <script src="js/pwa.js?v=23"></script>
   <script src="js/tutorial.js?v=23"></script>

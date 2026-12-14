@@ -3904,3 +3904,38 @@ a.form-guide-link {
 .human-poster.human-poster-pose {
   transform: none;
 }
+
+/* Footer notes and the backup reminder */
+.app-footer {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 1.25rem;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.app-footer p {
+  margin: 0 0 0.6rem;
+  max-width: 88ch;
+}
+
+.app-footer strong {
+  color: var(--text-secondary);
+}
+
+.app-footer a {
+  color: var(--teal-400);
+}
+
+.export-reminder {
+  margin: 0.6rem 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid rgba(250, 204, 21, 0.4);
+  border-radius: var(--radius-sm);
+  background: rgba(250, 204, 21, 0.08);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pulselift-workout-v49';
+const CACHE_NAME = 'pulselift-workout-v50';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const ASSETS_TO_CACHE = [
   './js/data/motion.js',
   './js/data/program.js',
   './js/data/library-data.js',
+  './js/data/local-history.js', // local-only
   './js/storage.js',
   './js/sound.js',
   './js/ui.js',
@@ -73,7 +74,8 @@ self.addEventListener('activate', (event) => {
       .then((keyList) =>
         Promise.all(
           keyList.map((key) => {
-            if (key !== CACHE_NAME) {
+            // Only this app's old caches: another site at the same address keeps its own
+            if (key.startsWith('pulselift-') && key !== CACHE_NAME) {
               return caches.delete(key);
             }
           })
