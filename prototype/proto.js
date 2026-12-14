@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { shapeHuman, dressHuman, patchLook } from './look.js?v=1';
 import { EXERCISES, MUSCLE_KEYS, MUSCLE_LABELS } from './exercises.js?v=5';
 // Three.js and the add-ons the Human needs are vendored in ../vendor (offline). The MMD add-ons for the
 // ZZZ characters (local only) are not, so they come from the CDN, same version.
@@ -27,7 +28,7 @@ const EP = (p) => (EX.upFirst ? 1 - p : p);
 const CHARACTERS = {
   human: {
     name: 'Human (default)', type: 'gltf', url: 'models/superhero-male/Superhero_Male_FullBody.gltf',
-    glow: true, shorts: true, bodyOnly: !QUERY.has('face')
+    glow: true, shorts: false, bodyOnly: true, dress: true // clothes, hair and eyes come from look.js
   },
   mannequin: {
     name: 'Mannequin', type: 'gltf', url: 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/Xbot.glb',
@@ -246,7 +247,7 @@ const MUSCLE_DEFINES = Object.entries(MUSCLE).map(([k, v]) => `#define ${k} ${Nu
 
 /* Muscles are drawn per pixel from the rest-pose position of each point on the skin,
    so their outlines stay sharp whatever the mesh density. */
-function makeBodyMaterial(opts) {
+function makeBodyMaterial(opts, part = '') { // part: '' mannequin, or 'skin' / 'shorts' of the dressed Human
   const mat = new THREE.MeshStandardMaterial({ color: 0xcfd2d8, roughness: 0.58, metalness: 0.02, ...opts });
   mat.onBeforeCompile = (shader) => {
     for (const k in glowUniforms) shader.uniforms[k] = glowUniforms[k];
@@ -399,7 +400,15 @@ function makeBodyMaterial(opts) {
         float rimF = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
         outgoingLight += uRim * rimF * 0.5 * (1.0 - shorts * 0.7);
         #include <opaque_fragment>`);
+    if (part) {
+      patchLook(shader, part);
+      // cloth shows the working muscle under it, dimmed; the dressed look needs less blue edge light
+      shader.fragmentShader = shader.fragmentShader
+        .replace('glow *= 1.0 - shorts * 0.35;', part === 'shorts' ? 'glow *= 0.62;' : '')
+        .replace('rimF * 0.5', part === 'shorts' ? 'rimF * 0.10' : 'rimF * 0.16');
+    }
   };
+  mat.customProgramCacheKey = () => 'glow-' + part;
   return mat;
 }
 
@@ -558,6 +567,10 @@ function setupRig(model, profile) {
   rig.root = root;
   root.updateMatrixWorld(true);
 
+  if (profile.dress) {
+    shapeHuman(model); model.updateMatrixWorld(true);
+    key.intensity = 2.8; key.position.set(1.7, 4.0, 2.4); scene.environmentIntensity = 0.42; // same light as studio() in look.js
+  }
   const meshes = [];
   model.traverse((o) => {
     if (o.isBone) rig.bones[o.name] = o;
@@ -646,7 +659,12 @@ function setupRig(model, profile) {
     const old = mesh.material;
     const opts = {};
     if (old && old.normalMap) { opts.normalMap = old.normalMap; opts.normalScale = new THREE.Vector2(1.15, 1.15); }
-    mesh.material = makeBodyMaterial(opts);
+    if (!profile.dress) { mesh.material = makeBodyMaterial(opts); continue; }
+    const { extras } = dressHuman(model, (part, o) => makeBodyMaterial(o, part));
+    for (const e of extras) if (e.name === 'shorts') { // rest-pose data for the glow, from the body it was cut from
+      e.geometry.setAttribute('aBind', mesh.geometry.attributes.aBind);
+      e.geometry.setAttribute('aBindN', mesh.geometry.attributes.aBindN);
+    }
   }
 
   /* ---- finger curl axes (bone-local), from the standing rest pose ---- */

@@ -18,6 +18,25 @@ Written 30 November 2026, last updated 11 December 2026: step 7 items 1 and 2 ar
    Original note: **Written guide per exercise** (phases with cue and breath, common mistake, other mistakes), shown in the Studio panel (`#humanStudioInfo`, `fillHumanStudioInfo` in `js/tracker.js`). A mistake demo needs a `flare` input in the motion builders.
 3. Re-capture posters after motion changes: `ONLY_POSES=1 node tools/capture-posters.mjs prototype/posters <chromeProfileDir>` with the server on port 8766. Steps 1–5, 6a and 6b are done, committed and pushed. The user wants steps run back to back without asking, until usage reaches about 90%. Optional follow-ups to step 4 are listed under step 4 below. Commits and pushes to `feature/human-model` happen without asking the user.
 
+## Human look polish (14 Dec, branch `feature/human-polish`)
+
+The user found the grey bald mannequin goofy. `prototype/look.js` (new, shared by `proto.js` and `retarget.js`) now dresses the same CC0 mesh in code, with no new textures or models: `shapeHuman` (arms 13% slimmer, head 7% larger, baked into the rest mesh before anything is measured), `dressHuman` (skin tone, painted short hair and socks, eyes, thinner brows, shorts cut from the body mesh and smoothed outward, lofted trainers bending at the ball of the foot) and `studio` (lights, reflections, floor for `retarget.js`). Muscle glow in the full guides still shows through the shorts, dimmed. All colours are drawn by rest-pose position (`aLook`). Render checks: `tools/render-sheets.mjs`. All card posters were recaptured. Cache v49. Bump `look.js?v=` in BOTH importers when it changes.
+
+## Hosting plan (14 Dec, NOT done: waits for the user's go)
+
+Tested 14 Dec: `main` served by a plain static server from a sub-folder, fresh phone-size browser. Page, Studio and saving work, and after one visit everything works offline. `/api/backup` fails harmlessly (404/501). No outside hosts are contacted.
+
+**Recommended: GitHub Pages at `pulselift.aimanjamal.com`.** Free, the repo is already public, `main` deploys itself. A subdomain, not `aimanjamal.com/PulseLift-Workout-Tracker/`, because a shared address would share browser storage with the portfolio, and `sw.js` deletes every cache at its address that is not its own.
+
+Fix before going live:
+1. **First-run history.** `getInitialTwoDaysHistory()` in `js/storage.js` gives every new visitor the user's own sessions of 24 and 25 Oct. Seed them only on localhost, start empty elsewhere, and hide the "Restore 2-Day History" action there. (They are already in the public repo's history.)
+2. **Backup wording.** `js/history.js` promises a disk file backup that only exists with `server.py`. Online, say data stays in this browser and show an Export reminder; skip the `/api/backup` calls.
+3. **Service worker.** Delete only caches starting with `pulselift-`.
+4. **Deploy only the app** (GitHub Actions artifact), leaving out `docs/`, `tools/`, handoff notes and `server.py`.
+5. **Short notes on the page:** general fitness information, not medical advice; where data is kept; model credit (Quaternius, CC0).
+
+Steps: fix 1-5 on a branch -> local check by the user -> merge -> enable Pages -> Cloudflare DNS: CNAME `pulselift` -> `caribbeangreen.github.io`, DNS only (grey cloud) until the certificate is issued -> set the custom domain, enforce HTTPS -> install on the phone, export on the PC, import on the phone. PC and phone do NOT sync; sync would need accounts and a real backend (later, if wanted). `server.py` must never be exposed: it has no login.
+
 ## Merge: `feature/human-model` into `main` (DONE 11 Dec, fast-forward, the user's choice)
 
 **Done 11 Dec:** tag `pre-human-model` (= old `main`, `2876884`) pushed as the rollback point; `main` fast-forwarded to `051a49f` and pushed. `main` matched the tested working copy file for file (238 files) and holds no ZZZ models or personal data. Still to do: the user runs the app from `main`, hard-reloads once and confirms the history is there; delete `feature/human-model` after about a week (from 18 Dec) if nothing is wrong. This handoff note itself was committed to the feature branch only, so `main` is one docs commit behind. Rollback if needed: `git revert` the range, or (with the user's OK) reset `main` to `pre-human-model` and force-push.

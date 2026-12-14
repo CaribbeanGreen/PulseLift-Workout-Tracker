@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pulselift-workout-v48';
+const CACHE_NAME = 'pulselift-workout-v49';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -31,6 +31,7 @@ const ASSETS_TO_CACHE = [
   './vendor/three-0.170.0/examples/jsm/utils/BufferGeometryUtils.js',
   './prototype/retarget.html',
   './prototype/retarget.js',
+  './prototype/look.js',
   './prototype/index.html',
   './prototype/library.html',
   './prototype/proto.js',

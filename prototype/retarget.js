@@ -25,6 +25,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { shapeHuman, dressHuman, studio } from './look.js?v=1';
 
 const Q = new URLSearchParams(location.search);
 const PB = window.PulseLiftPoses.poseBuilders;
@@ -36,7 +37,6 @@ const clamp = THREE.MathUtils.clamp;
 // ---- scene ----
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
 $('stage').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x080b12);
@@ -44,11 +44,7 @@ const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 50);
 camera.position.set(2.6, 1.5, 3.2);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0, 0.8, 0);
-scene.add(new THREE.HemisphereLight(0xdde6ff, 0x1a1f2b, 1.6));
-const key = new THREE.DirectionalLight(0xffffff, 2.2);
-key.position.set(2, 4, 3); key.castShadow = true; scene.add(key);
-const floor = new THREE.Mesh(new THREE.CircleGeometry(2.2, 48), new THREE.MeshStandardMaterial({ color: 0x121724, roughness: 0.9 }));
-floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+studio(renderer, scene); // lights, reflections, floor (look.js)
 function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
@@ -69,8 +65,8 @@ model.traverse((o) => {
     if (!body || o.geometry.attributes.position.count > body.geometry.attributes.position.count) body = o;
   }
 });
-model.traverse((o) => { if (o.isMesh && o !== body) o.visible = false; }); // hair, brows, eyes off
-body.material = new THREE.MeshStandardMaterial({ color: 0xd9dde5, roughness: 0.55, metalness: 0.0 });
+shapeHuman(model);
+dressHuman(model); // skin, hair, eyes, shorts, trainers (look.js)
 scene.add(model);
 model.updateMatrixWorld(true);
 
@@ -257,8 +253,8 @@ function clearance(a, b, r, caps, fallback) {
 }
 
 // ---- props ----
-const iron = new THREE.MeshStandardMaterial({ color: 0x1b1f27, roughness: 0.45, metalness: 0.6 });
-const steel = new THREE.MeshStandardMaterial({ color: 0x9aa3b2, roughness: 0.3, metalness: 0.85 });
+const iron = new THREE.MeshStandardMaterial({ color: 0x2a2f3a, roughness: 0.42, metalness: 0.55 });
+const steel = new THREE.MeshStandardMaterial({ color: 0xc3cad6, roughness: 0.26, metalness: 0.95 });
 const pad = new THREE.MeshStandardMaterial({ color: 0x1d2333, roughness: 0.8 });
 const DB = { handle: 0.13, head: 0.055, headLen: 0.07 };
 function makeDumbbell() {
