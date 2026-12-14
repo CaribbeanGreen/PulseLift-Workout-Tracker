@@ -22,7 +22,7 @@ Written 30 November 2026, last updated 11 December 2026: step 7 items 1 and 2 ar
 
 The user found the grey bald mannequin goofy. `prototype/look.js` (new, shared by `proto.js` and `retarget.js`) now dresses the same CC0 mesh in code, with no new textures or models: `shapeHuman` (arms 13% slimmer, head 7% larger, baked into the rest mesh before anything is measured), `dressHuman` (skin tone, painted short hair and socks, eyes, thinner brows, shorts cut from the body mesh and smoothed outward, lofted trainers bending at the ball of the foot) and `studio` (lights, reflections, floor for `retarget.js`). Muscle glow in the full guides still shows through the shorts, dimmed. All colours are drawn by rest-pose position (`aLook`). Render checks: `tools/render-sheets.mjs`. All card posters were recaptured. Cache v49. Bump `look.js?v=` in BOTH importers when it changes.
 
-## Getting online (fixes DONE 14 Dec on `feature/go-online`; NOT online, NOT merged)
+## Getting online (fixes DONE and merged into `main` 14 Dec, `7f7212e`; NOT online yet)
 
 Branch `feature/go-online` starts from `feature/human-polish`, so merging it brings the polished Human too.
 
@@ -35,14 +35,14 @@ Done:
 4. **Clear History online** now stays cleared after a reload (it used to come back from the newest restore point). Local behaviour is unchanged: there a cleared history can still come back on reload.
 5. **`sw.js`** (cache v50) deletes only old `pulselift-` caches.
 6. **Footer** on the app: safety note, where data is kept, credits.
-7. **Deploy:** `tools/build-site.mjs` copies only the app to a folder, drops lines marked `local-only`, and stops if ZZZ models, backups or the starter history got in. `.github/workflows/pages.yml` runs it on pushes to `main`, and skips itself until Pages is enabled. The workflow has NOT run yet.
+7. **Deploy:** `tools/build-site.mjs` copies only the app to a folder, drops lines marked `local-only`, and stops if ZZZ models, backups or the starter history got in. `.github/workflows/pages.yml` runs it on pushes to `main`, and skips itself until Pages is enabled. On the merge to `main` it skipped itself as intended (Pages is off), so the real deploy is still untested.
 
 Tested 14 Dec in fresh phone-size browsers, online build and local: first visit, log, export reminder, clear, restore, import, reload, offline, Studio online and offline, no outside hosts, no failed requests.
 
 Try the online version on this PC:
 `node tools/build-site.mjs _site`, then `python -m http.server 8790 --bind 127.0.0.1 --directory _site`, then open `http://pulselift.localhost:8790` in Chrome.
 
-Left to do, each needs the user's go: user tries it -> merge to `main` -> enable Pages (Settings > Pages > Source: GitHub Actions) and run the workflow -> set the custom domain in Pages -> Cloudflare DNS: CNAME `pulselift` -> `caribbeangreen.github.io`, DNS only (grey cloud) until the certificate is issued -> enforce HTTPS -> export on the PC, import on the phone. PC and phone do NOT sync. `server.py` must never be exposed: it has no login.
+Left to do, each needs the user's go: enable Pages (Settings > Pages > Source: GitHub Actions) and run the workflow -> set the custom domain in Pages -> Cloudflare DNS: CNAME `pulselift` -> `caribbeangreen.github.io`, DNS only (grey cloud) until the certificate is issued -> enforce HTTPS -> export on the PC, import on the phone. PC and phone do NOT sync. `server.py` must never be exposed: it has no login.
 
 The ZZZ branch (`feature/zzz-anime-look`, local only, worktree `D:\CODES\workout-tracker-zzz`) should merge this in later; expect small clashes in `proto.js`, `sw.js` and `prototype/index.html`.
 
